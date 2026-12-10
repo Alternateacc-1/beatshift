@@ -26,6 +26,7 @@ class _Section(BaseModel):
 
 class DataConfig(_Section):
     dir: Path
+    manifest_hash: str = Field(pattern=r"^[0-9a-f]{12}$")
 
 
 class SignalConfig(_Section):
@@ -36,6 +37,13 @@ class SignalConfig(_Section):
     bandpass_high_hz: float = Field(gt=0)
     filter_order: int = Field(gt=0)
     peak_snap_ms: float = Field(ge=0)
+
+
+class MorphologyConfig(_Section):
+    qrs_half_width_ms: float = Field(gt=0)
+    qrs_slope_fraction: float = Field(gt=0, lt=1)
+    t_wave_start_ms: float = Field(gt=0)
+    downsample_points: int = Field(gt=0)
 
 
 class CausalConfig(_Section):
@@ -50,11 +58,31 @@ class CVConfig(_Section):
     seeds: list[int]
 
 
+class GBMConfig(_Section):
+    num_leaves: int = Field(gt=1)
+    min_child_samples: int = Field(gt=0)
+    learning_rate: float = Field(gt=0)
+    max_rounds: int = Field(gt=0)
+    stopping_rounds: int = Field(gt=0)
+    bagging_fraction: float = Field(gt=0, le=1)
+    bagging_freq: int = Field(ge=0)
+    feature_fraction: float = Field(gt=0, le=1)
+    num_threads: int = Field(gt=0)
+
+
+class LeakyConfig(_Section):
+    test_fraction: float = Field(gt=0, lt=1)
+    stop_fraction: float = Field(gt=0, lt=1)
+
+
 class Config(_Section):
     data: DataConfig
     signal: SignalConfig
+    morphology: MorphologyConfig
     causal: CausalConfig
     cv: CVConfig
+    gbm: GBMConfig
+    leaky: LeakyConfig
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:

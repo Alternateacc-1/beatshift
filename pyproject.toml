@@ -20,6 +20,9 @@ dev = [
     "pre-commit>=3",
 ]
 train = [
+    "lightgbm>=4.7.0",
+    "mlflow>=3.18.1",
+    "scikit-learn>=1.10.0",
     "torch==2.14.1",
 ]
 

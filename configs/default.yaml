@@ -3,15 +3,22 @@
 
 data:
   dir: data              # relative to the repo root; the ECG_DATA_DIR environment variable overrides it
+  manifest_hash: "16f8d6ae231a"  # SHA-256 of data/manifest.json, first 12 hex; runs stop on a mismatch
 
 signal:
   fs: 360                # all records are resampled to this rate (Hz)
   window_before: 90      # samples before the R peak (0.25 s)
-  window_after: 162      # samples after the R peak (0.45 s)
+  window_after: 162      # samples from the R peak on, peak included (0.45 s): window is peak-90 .. peak+161
   bandpass_low_hz: 0.5
   bandpass_high_hz: 40.0
   filter_order: 3        # Butterworth
   peak_snap_ms: 50       # R peaks are moved to the local maximum within this distance
+
+morphology:
+  qrs_half_width_ms: 100   # QRS width, Q and S amplitudes are searched within R peak ± this
+  qrs_slope_fraction: 0.2  # QRS spans the samples where |slope| >= this fraction of the beat's max
+  t_wave_start_ms: 150     # T-wave max and min are taken from R peak + this to the window end
+  downsample_points: 32    # the beat is also given to the GBM downsampled to this many points
 
 causal:
   rr_local_beats: 10     # local RR = mean of this many previous RR intervals
@@ -22,3 +29,18 @@ cv:
   n_folds: 5
   fold_seed: 0           # seed for the search that assigns DS1 records to folds
   seeds: [0, 1, 2]       # training seeds
+
+gbm:
+  num_leaves: 15
+  min_child_samples: 50
+  learning_rate: 0.05
+  max_rounds: 2000         # upper limit; early stopping on the early-stopping fold decides
+  stopping_rounds: 100     # stop after this many rounds without a better fold macro-F1
+  bagging_fraction: 0.8    # row and feature subsampling make the three seeds differ
+  bagging_freq: 1
+  feature_fraction: 0.8
+  num_threads: 4           # fixed, so runs are reproducible on any machine
+
+leaky:
+  test_fraction: 0.2       # random beat-level test split (deliberately wrong evaluation)
+  stop_fraction: 0.1       # early-stopping share of the remaining training beats

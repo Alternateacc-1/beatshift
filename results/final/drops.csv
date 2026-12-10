@@ -1,0 +1,11 @@
+class,set,first_last,warmup,window,scale,kept,mlflow_run_id
+N,ds2,41,152,0,0,44066,dd86afc98d3948dd8ed9a01483ec23ed
+S,ds2,1,5,0,0,1831,dd86afc98d3948dd8ed9a01483ec23ed
+V,ds2,2,13,0,0,3206,dd86afc98d3948dd8ed9a01483ec23ed
+F,ds2,0,0,0,0,388,dd86afc98d3948dd8ed9a01483ec23ed
+Q,ds2,0,0,0,0,7,dd86afc98d3948dd8ed9a01483ec23ed
+N,incart,137,501,0,0,153066,dd86afc98d3948dd8ed9a01483ec23ed
+S,incart,2,5,0,0,1953,dd86afc98d3948dd8ed9a01483ec23ed
+V,incart,11,77,0,0,19923,dd86afc98d3948dd8ed9a01483ec23ed
+F,incart,0,0,0,0,219,dd86afc98d3948dd8ed9a01483ec23ed
+Q,incart,0,0,0,0,6,dd86afc98d3948dd8ed9a01483ec23ed

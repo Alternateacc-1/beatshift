@@ -1,0 +1,2 @@
+first,second,gbm_first,gbm_second,cnn_first,cnn_second,drop_gbm,drop_cnn,delta,delta_ci_low,delta_ci_high,delta_n_undefined,decision,seed_first,seed_second,mlflow_run_id
+ds2,incart,0.5344426214166114,0.6835617910689932,0.5939742754728262,0.6426098803064513,-0.1491191696523818,-0.04863560483362506,-0.10048356481875675,-0.18570910081755515,0.044554594610600434,0,descriptive (pre-registered power check),0,1,dd86afc98d3948dd8ed9a01483ec23ed

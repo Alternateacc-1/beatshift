@@ -1,0 +1,172 @@
+{
+ "mode": "final",
+ "started": "2026-12-10T20:06:45+00:00",
+ "git_commit": "9d083c09db6018de45bea749b9c2e46005573d91",
+ "config_hash": "d642f99a147c",
+ "feature_settings_hash": "568269de019a",
+ "manifest_hash": "16f8d6ae231a",
+ "frozen_prereg_commit": "0b98ae1a9d486e1eaf74c8e4b9e8f2a5a5f5b522",
+ "n_model_files_checked": 60,
+ "temperatures": {
+  "gbm_offline": 1.534171100228295,
+  "gbm_causal": 1.2631700209356227,
+  "cnn_offline": 1.0127290264387383,
+  "cnn_causal": 1.0129056802112861
+ },
+ "bootstrap_resamples": 10000,
+ "bootstrap_seeds": {
+  "ds2": 0,
+  "incart": 1
+ },
+ "records": {
+  "ds2": [
+   "100",
+   "103",
+   "105",
+   "111",
+   "113",
+   "117",
+   "121",
+   "123",
+   "200",
+   "202",
+   "210",
+   "212",
+   "213",
+   "214",
+   "219",
+   "221",
+   "222",
+   "228",
+   "231",
+   "232",
+   "233",
+   "234"
+  ],
+  "incart": [
+   "I01",
+   "I02",
+   "I03",
+   "I04",
+   "I05",
+   "I06",
+   "I07",
+   "I08",
+   "I09",
+   "I10",
+   "I11",
+   "I12",
+   "I13",
+   "I14",
+   "I15",
+   "I16",
+   "I17",
+   "I18",
+   "I19",
+   "I20",
+   "I21",
+   "I22",
+   "I23",
+   "I24",
+   "I25",
+   "I26",
+   "I27",
+   "I28",
+   "I29",
+   "I30",
+   "I31",
+   "I32",
+   "I33",
+   "I34",
+   "I35",
+   "I36",
+   "I37",
+   "I38",
+   "I39",
+   "I40",
+   "I41",
+   "I42",
+   "I43",
+   "I44",
+   "I45",
+   "I46",
+   "I47",
+   "I48",
+   "I49",
+   "I50",
+   "I51",
+   "I52",
+   "I53",
+   "I54",
+   "I55",
+   "I56",
+   "I57",
+   "I58",
+   "I59",
+   "I60",
+   "I61",
+   "I62",
+   "I63",
+   "I64",
+   "I65",
+   "I66",
+   "I67",
+   "I68",
+   "I69",
+   "I70",
+   "I71",
+   "I72",
+   "I73",
+   "I74",
+   "I75"
+  ]
+ },
+ "n_kept_beats": {
+  "ds2": 49498,
+  "ds2_detected": 49392,
+  "incart": 175167
+ },
+ "prediction_files": {
+  "ds2_beats.parquet": {
+   "sha256": "9d816dfbc7e378722090f8beffa5111c14720d51a0fb54567232fb7f3e222c5c"
+  },
+  "ds2_reasons.parquet": {
+   "sha256": "29be962087691797c693d6339bc501763307ae2e7425f858e002288e34bcca95"
+  },
+  "ds2_causal_windows.npy": {
+   "sha256": "9d7a59545ee6db839aae9b0051fb8622f0bb2ec4d7bd80b804d7cbf0ba53d80e"
+  },
+  "ds2_logits.npz": {
+   "sha256": "9b7a23f9bcb0261739edd3ce319c32f2571d2f81efe58edd2bcf93d321130ced"
+  },
+  "ds2_detected_beats.parquet": {
+   "sha256": "0d260453ec3bd370f61a1735fa5d82c3b2048f60d18d5c64159191b662166cbc"
+  },
+  "ds2_detected_reasons.parquet": {
+   "sha256": "ea8ab736a967963ee99259232945fda4e10f274181ecab0951910df4d852690a"
+  },
+  "ds2_detected_causal_windows.npy": {
+   "sha256": "7519e22ed800d4b87949482164833727ac6b6f12c80afe7a0db43561a3862f22"
+  },
+  "ds2_detected_logits.npz": {
+   "sha256": "0fd6af4de5be833f635372aae97fc99a6297220b333e46346074cf0f65c31e42"
+  },
+  "incart_beats.parquet": {
+   "sha256": "79cf1996a74874e6fda3f38cd7afb3529e98b28167def715b5649d7f4d91bb05"
+  },
+  "incart_reasons.parquet": {
+   "sha256": "35ccf65405d0e7ed05b3823ccd840cc3e1c7022a571781a530f0079f5f8a5016"
+  },
+  "incart_causal_windows.npy": {
+   "sha256": "ae499f2f89f1a99af29e18a8d85b93282bd44c4373e76895afb82f889c1c23e4"
+  },
+  "incart_logits.npz": {
+   "sha256": "2b0648d778e9a318aba507d12bea5359194c6d556ead1cf09abb1cf6d3ed96b2"
+  }
+ },
+ "prediction_dir": "E:\\Python\\ml-lor-projects\\ecg-arrhythmia\\data\\processed\\holdout",
+ "dry_run_reproduction": null,
+ "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed",
+ "mlflow_tag": "final-holdout",
+ "finished": "2026-12-10T20:31:39+00:00"
+}

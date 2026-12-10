@@ -1,0 +1,9 @@
+set,model,pipeline,n_q,predicted_N,predicted_S,predicted_V,predicted_F,mlflow_run_id
+ds2,gbm,offline,7,5,0,2,0,dd86afc98d3948dd8ed9a01483ec23ed
+ds2,gbm,causal,7,6,0,1,0,dd86afc98d3948dd8ed9a01483ec23ed
+ds2,cnn,offline,7,3,0,4,0,dd86afc98d3948dd8ed9a01483ec23ed
+ds2,cnn,causal,7,5,0,2,0,dd86afc98d3948dd8ed9a01483ec23ed
+incart,gbm,offline,6,4,0,2,0,dd86afc98d3948dd8ed9a01483ec23ed
+incart,gbm,causal,6,4,0,2,0,dd86afc98d3948dd8ed9a01483ec23ed
+incart,cnn,offline,6,3,0,3,0,dd86afc98d3948dd8ed9a01483ec23ed
+incart,cnn,causal,6,3,0,3,0,dd86afc98d3948dd8ed9a01483ec23ed

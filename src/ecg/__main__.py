@@ -51,6 +51,7 @@ from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, parse_incart_patients, split_of, subject_of
 from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record_features
 from ecg.final_eval import run_final_eval
+from ecg.final_report import run_final_report
 from ecg.leaky import LABEL as LEAKY_LABEL
 from ecg.leaky import run_leaky
 from ecg.metrics import confusion_matrix, macro_f1
@@ -735,6 +736,7 @@ def main(argv: list[str] | None = None) -> None:
     final.add_argument(
         "--force", action="store_true", help="re-run once after a bug fix (both runs are reported)"
     )
+    stages.add_parser("final-report", help="analysis tables and figures from the saved final run")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -762,6 +764,8 @@ def main(argv: list[str] | None = None) -> None:
     elif args.stage == "final-eval":
         mode = "dry-run" if args.dry_run else "preflight" if args.preflight else "final"
         run_final_eval(mode, force=args.force)
+    elif args.stage == "final-report":
+        run_final_report()
 
 
 if __name__ == "__main__":

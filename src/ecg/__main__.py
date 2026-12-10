@@ -87,7 +87,7 @@ def run_preprocess_report() -> None:
         # Record lengths come from the headers, so no DS2 or INCART signal is read.
         keys = table[["db", "record"]].drop_duplicates().itertuples(index=False)
         lengths = {(db, rec): record_length(db, rec, raw_dir, cfg.fs) for db, rec in keys}
-        drops = edge_drop_counts(table, lengths, cfg)
+        drops = edge_drop_counts(table, lengths, cfg, config.causal)
         drops.to_csv(RESULTS_DIR / "edge_drops.csv", lineterminator="\n")
         mlflow.log_artifact(str(RESULTS_DIR / "edge_drops.csv"))
         print(drops)
@@ -98,7 +98,8 @@ def run_preprocess_report() -> None:
             beats = table[(table["db"] == "mitdb") & (table["record"] == record_id)]
             if not np.array_equal(beats["sample"].to_numpy(), rec.beat_samples):
                 raise ValueError(f"beat table is out of date for record {record_id}")
-            keep = edge_drop_reasons(rec.beat_samples, len(rec.signal), cfg) == "kept"
+            reasons = edge_drop_reasons(rec.beat_samples, len(rec.signal), cfg, config.causal)
+            keep = reasons == "kept"
             for pipeline in PIPELINES:
                 filtered = bandpass(rec.signal, cfg, pipeline)
                 snapped, on_boundary = snap_peaks(
@@ -127,6 +128,11 @@ def features_paths(config: Config):
     return processed / "features_ds1.parquet", processed / "features_ds1.json"
 
 
+def windows_path(config: Config, pipeline: str):
+    """The DS1 beat windows of one pipeline, row-aligned with the feature table."""
+    return resolve_data_dir(config) / "processed" / f"windows_ds1_{pipeline}.npy"
+
+
 def feature_provenance(config: Config) -> dict:
     """Data manifest hash and feature-settings hash for the current data and config."""
     return {
@@ -144,20 +150,26 @@ def run_features() -> None:
     table = load_beats(data_dir)
 
     frames = []
+    windows = {pipeline: [] for pipeline in PIPELINES}
     for record_id in DS1:
         # Every beat of the record, Q included, so RR sees the true neighbours.
         beats = table[(table["db"] == "mitdb") & (table["record"] == record_id)]
         rec = read_record("mitdb", record_id, raw_dir, config.signal.fs)
-        frames.append(record_features(beats.reset_index(drop=True), rec, config))
+        record_table, record_windows = record_features(beats.reset_index(drop=True), rec, config)
+        frames.append(record_table)
+        for pipeline in PIPELINES:
+            windows[pipeline].append(record_windows[pipeline])
     features = pd.concat(frames, ignore_index=True)
     if (features["split"] != "DS1").any():
         raise ValueError("feature table must contain DS1 beats only")
 
     path, provenance_path = features_paths(config)
     features.to_parquet(path, index=False)
+    for pipeline in PIPELINES:
+        np.save(windows_path(config, pipeline), np.concatenate(windows[pipeline]))
     provenance_text = json.dumps({**provenance, "n_beats": len(features)}, indent=1) + "\n"
     provenance_path.write_text(provenance_text, encoding="utf-8", newline="\n")
-    print(f"{len(features)} DS1 beats, {features.shape[1]} columns -> {path}")
+    print(f"{len(features)} DS1 beats, {features.shape[1]} columns -> {path}, plus windows")
     print(features["aami_class"].value_counts().reindex(["N", "S", "V", "F", "Q"]))
 
 
@@ -176,6 +188,14 @@ def load_features(config: Config) -> pd.DataFrame:
     if len(features) != built_with["n_beats"] or set(features["split"]) != {"DS1"}:
         raise ValueError("feature table must contain DS1 beats only")
     return features
+
+
+def load_windows(config: Config, features: pd.DataFrame, pipeline: str) -> np.ndarray:
+    """Read one pipeline's DS1 windows, checking they match the loaded feature table."""
+    windows = np.load(windows_path(config, pipeline))
+    if len(windows) != len(features):
+        raise ValueError("windows do not match the feature table; rerun: python -m ecg features")
+    return windows
 
 
 def log_mean_and_sd(scores: pd.DataFrame) -> None:

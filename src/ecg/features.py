@@ -2,10 +2,12 @@
 
 RR features are computed per record from every annotated beat (Q and all other beat
 classes included) before any beat is dropped, so a beat's neighbours are its true
-neighbours. Morphology comes from the normalised beat windows.
-
-The median-beat correlation uses the whole record's median beat, so it is offline only.
-The causal pipeline needs a running-median version (phase 3).
+neighbours. Morphology comes from the normalised beat windows of each pipeline:
+- offline: zero-phase filter, record-wide MAD scale, correlation with the record's median beat;
+- causal: forward filter, per-beat MAD over the previous 10 s of settled signal, correlation
+  with the running median of the earlier kept beats (NaN for the first kept beat).
+Causal columns carry a 'causal_' prefix. Every causal input of a beat comes from signal
+before the end of its window (peak + 161), so a beat is classified 0.45 s after its peak.
 """
 
 import hashlib
@@ -21,8 +23,12 @@ from ecg.data.records import Record
 from ecg.preprocess import (
     bandpass,
     beat_windows,
+    causal_scale,
+    central_crop,
+    check_settled,
     edge_drop_reasons,
     robust_scale,
+    settle_sample,
     snap_peaks,
     snap_radius,
 )
@@ -31,7 +37,8 @@ OFFLINE_RR = ["rr_prev", "rr_next", "rr_prev_local", "rr_next_local", "rr_prev_r
 CAUSAL_RR = ["rr_prev", "rr_prev_local", "rr_prev_rec"]
 ID_COLUMNS = ["db", "record", "subject", "sample", "symbol", "aami_class", "split", "fold"]
 # Stored in the feature table for checking, never given to a model.
-BOOKKEEPING_COLUMNS = ID_COLUMNS + ["snap_shift", "snap_on_boundary"]
+SNAP_COLUMNS = ["snap_shift", "snap_on_boundary", "causal_snap_shift", "causal_snap_on_boundary"]
+BOOKKEEPING_COLUMNS = ID_COLUMNS + SNAP_COLUMNS
 SHAPE_COLUMNS = [
     "qrs_width_ms",
     "r_amp",
@@ -61,16 +68,26 @@ def feature_settings_hash(config: Config) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-def morphology_columns(morph: MorphologyConfig) -> list[str]:
-    """Names of the morphology features, in the order morphology_features returns them."""
-    return SHAPE_COLUMNS + [f"ds_{i:02d}" for i in range(morph.downsample_points)]
+def morphology_columns(morph: MorphologyConfig, pipeline: str = "offline") -> list[str]:
+    """Names of one pipeline's morphology features, in morphology_features order."""
+    names = SHAPE_COLUMNS + [f"ds_{i:02d}" for i in range(morph.downsample_points)]
+    if pipeline == "offline":
+        return names
+    if pipeline == "causal":
+        return [f"causal_{name}" for name in names]
+    raise ValueError(f"unknown pipeline {pipeline!r}")
 
 
-def feature_columns(rr_set: str, morph: MorphologyConfig) -> list[str]:
-    """The model inputs: one RR set ('none', 'offline' or 'causal') plus all morphology features."""
+def feature_columns(rr_set: str, morph: MorphologyConfig, pipeline: str = "offline") -> list[str]:
+    """Model inputs: one RR set ('none', 'offline' or 'causal') plus one pipeline's morphology."""
     if rr_set not in RR_SETS:
         raise ValueError(f"unknown RR set {rr_set!r}, expected one of {list(RR_SETS)}")
-    return RR_SETS[rr_set] + morphology_columns(morph)
+    return RR_SETS[rr_set] + morphology_columns(morph, pipeline)
+
+
+def pipeline_columns(pipeline: str, morph: MorphologyConfig) -> list[str]:
+    """The GBM inputs for a pipeline: its own RR set and its own morphology."""
+    return feature_columns(pipeline, morph, pipeline)
 
 
 def rr_features(samples: np.ndarray, fs: int, pipeline: str, local_beats: int) -> pd.DataFrame:
@@ -140,10 +157,27 @@ def _row_correlation(windows: np.ndarray, template: np.ndarray) -> np.ndarray:
     return out
 
 
+def running_median_corr(windows: np.ndarray) -> np.ndarray:
+    """Correlation of each window with the median of the earlier windows (causal).
+
+    The first window has no earlier beats, so it gets NaN. The current beat is never
+    part of its own template.
+    """
+    out = np.full(len(windows), np.nan)
+    for i in range(1, len(windows)):
+        template = np.median(windows[:i], axis=0)
+        out[i] = _row_correlation(windows[i : i + 1], template)[0]
+    return out
+
+
 def morphology_features(
-    windows: np.ndarray, sig: SignalConfig, morph: MorphologyConfig
+    windows: np.ndarray, sig: SignalConfig, morph: MorphologyConfig, pipeline: str = "offline"
 ) -> pd.DataFrame:
-    """Shape features from normalised beat windows of one record (R peak at window_before)."""
+    """Shape features from the normalised 252-sample windows of one record, in time order.
+
+    The R peak sits at index window_before. Only the median-beat correlation depends on
+    the pipeline: whole-record median beat (offline) or running median (causal).
+    """
     fs = sig.fs
     peak = sig.window_before
     half = _ms_to_samples(morph.qrs_half_width_ms, fs)
@@ -153,7 +187,12 @@ def morphology_features(
     idx = np.arange(windows.shape[1])
     in_qrs = (idx >= onset[:, None]) & (idx <= offset[:, None])
 
-    median_beat = np.median(windows, axis=0)
+    if pipeline == "offline":
+        median_corr = _row_correlation(windows, np.median(windows, axis=0))
+    elif pipeline == "causal":
+        median_corr = running_median_corr(windows)
+    else:
+        raise ValueError(f"unknown pipeline {pipeline!r}")
     features = {
         "qrs_width_ms": (offset - onset) * 1000 / fs,
         "r_amp": windows[:, peak],
@@ -162,7 +201,7 @@ def morphology_features(
         "qrs_energy": (np.where(in_qrs, windows, 0.0) ** 2).sum(axis=1),
         "t_max": windows[:, t_start:].max(axis=1),
         "t_min": windows[:, t_start:].min(axis=1),
-        "median_corr": _row_correlation(windows, median_beat),
+        "median_corr": median_corr,
     }
 
     n = windows.shape[1]
@@ -173,12 +212,37 @@ def morphology_features(
     return pd.DataFrame(features)
 
 
-def record_features(beats: pd.DataFrame, rec: Record, config: Config) -> pd.DataFrame:
-    """All features for the kept beats of one record (offline windows and morphology).
+def pipeline_windows(
+    signal: np.ndarray, samples: np.ndarray, config: Config, pipeline: str
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Filter, snap and cut the widened, normalised windows of the given beats for one pipeline.
+
+    Offline windows are divided by the record's MAD, causal ones by each beat's causal MAD.
+    Returns the windows (252 + 2 * shift_margin samples), the snapped peaks and the
+    snap-boundary flags.
+    """
+    sig = config.signal
+    filtered = bandpass(signal, sig, pipeline)
+    peaks, on_boundary = snap_peaks(filtered, samples, snap_radius(sig))
+    if pipeline == "offline":
+        scale = robust_scale(filtered)
+    else:
+        settle = settle_sample(sig, config.causal)
+        check_settled(peaks - sig.window_before - sig.shift_margin, settle, "window")
+        scale = causal_scale(filtered, peaks, sig, config.causal)
+    windows = beat_windows(filtered, peaks, sig, scale, sig.shift_margin)
+    return windows, peaks, on_boundary
+
+
+def record_features(
+    beats: pd.DataFrame, rec: Record, config: Config
+) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+    """All features for the kept beats of one record, plus each pipeline's beat windows.
 
     `beats` must be every beat of the record from the beat table, Q included, in time
     order. RR is computed on all of them first; the edge rule is applied afterwards.
-    Causal RR columns get a 'causal_' prefix.
+    The windows are float32 and widened by the shift margin; row i belongs to row i of
+    the table.
     """
     sig = config.signal
     samples = beats["sample"].to_numpy()
@@ -189,21 +253,17 @@ def record_features(beats: pd.DataFrame, rec: Record, config: Config) -> pd.Data
     rr_offline = rr_features(samples, sig.fs, "offline", local)
     rr_causal = rr_features(samples, sig.fs, "causal", local).add_prefix("causal_")
 
-    keep = edge_drop_reasons(samples, len(rec.signal), sig) == "kept"
-    filtered = bandpass(rec.signal, sig, "offline")
-    peaks, on_boundary = snap_peaks(filtered, samples[keep], snap_radius(sig))
-    windows = beat_windows(filtered, peaks, sig, robust_scale(filtered))
-    morph = morphology_features(windows, sig, config.morphology)
-
+    keep = edge_drop_reasons(samples, len(rec.signal), sig, config.causal) == "kept"
     kept = beats.loc[keep, ID_COLUMNS].reset_index(drop=True)
-    kept["snap_shift"] = peaks - samples[keep]
-    kept["snap_on_boundary"] = on_boundary
-    return pd.concat(
-        [
-            kept,
-            rr_offline[keep].reset_index(drop=True),
-            rr_causal[keep].reset_index(drop=True),
-            morph,
-        ],
-        axis=1,
-    )
+    parts = [kept, rr_offline[keep].reset_index(drop=True), rr_causal[keep].reset_index(drop=True)]
+    windows = {}
+    for pipeline in ("offline", "causal"):
+        wide, peaks, on_boundary = pipeline_windows(rec.signal, samples[keep], config, pipeline)
+        prefix = "" if pipeline == "offline" else "causal_"
+        kept[f"{prefix}snap_shift"] = peaks - samples[keep]
+        kept[f"{prefix}snap_on_boundary"] = on_boundary
+        central = central_crop(wide, sig.shift_margin)
+        morph = morphology_features(central, sig, config.morphology, pipeline)
+        parts.append(morph.add_prefix(prefix))
+        windows[pipeline] = wide.astype(np.float32)
+    return pd.concat(parts, axis=1), windows

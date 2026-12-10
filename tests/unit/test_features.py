@@ -13,10 +13,14 @@ from ecg.features import (
     feature_settings_hash,
     morphology_columns,
     morphology_features,
+    pipeline_columns,
+    pipeline_windows,
     qrs_bounds,
     record_features,
     rr_features,
+    running_median_corr,
 )
+from ecg.preprocess import bandpass, central_crop, robust_scale
 
 CONFIG = load_config()
 FS = 360
@@ -92,7 +96,7 @@ def synthetic_record(symbols, rr_s=0.8, seconds=30):
 def test_rr_counts_q_beats_so_removing_one_changes_its_neighbours():
     symbols = ["N"] * 10 + ["Q"] + ["N"] * 10
     rec, beats = synthetic_record(symbols)
-    with_q = record_features(beats, rec, CONFIG)
+    with_q, _ = record_features(beats, rec, CONFIG)
     assert "Q" in with_q["aami_class"].tolist()  # Q is kept through feature building
 
     # The same record with the Q beat removed from the table and the annotations.
@@ -100,7 +104,7 @@ def test_rr_counts_q_beats_so_removing_one_changes_its_neighbours():
     rec_no_q = Record(
         rec.db, rec.record_id, FS, rec.signal, rec.beat_samples[keep], rec.beat_symbols[keep]
     )
-    no_q = record_features(beats[keep].reset_index(drop=True), rec_no_q, CONFIG)
+    no_q, _ = record_features(beats[keep].reset_index(drop=True), rec_no_q, CONFIG)
 
     before_q = rec.beat_samples[9]
     after_q = rec.beat_samples[11]
@@ -115,8 +119,9 @@ def test_rr_counts_q_beats_so_removing_one_changes_its_neighbours():
 
 def test_record_features_drop_edges_and_have_no_missing_rr():
     rec, beats = synthetic_record(["N"] * 30)
-    feats = record_features(beats, rec, CONFIG)
-    assert len(feats) == 28  # first and last beat dropped
+    feats, _ = record_features(beats, rec, CONFIG)
+    # Beats sit at 360 + 288k: k = 0..7 fall before the 7 s warm-up, and the last is dropped.
+    assert len(feats) == 21
     rr_cols = OFFLINE_RR + [f"causal_{c}" for c in CAUSAL_RR]
     assert not feats[rr_cols].isna().any().any()
     assert (feats["snap_shift"] == 0).all()  # spikes sit exactly on the annotations
@@ -184,13 +189,17 @@ def test_feature_column_counts():
     assert len(feature_columns("offline", morph)) == 6 + 8 + 32
     assert len(feature_columns("causal", morph)) == 3 + 8 + 32
     assert len(feature_columns("none", morph)) == 8 + 32
+    causal = pipeline_columns("causal", morph)
+    assert len(causal) == 3 + 8 + 32 and all(c.startswith("causal_") for c in causal)
+    assert pipeline_columns("offline", morph) == feature_columns("offline", morph)
     with pytest.raises(ValueError):
         feature_columns("both", morph)
 
 
 @pytest.mark.parametrize("rr_set", ["none", "offline", "causal"])
-def test_no_id_or_bookkeeping_column_is_ever_a_model_input(rr_set):
-    columns = feature_columns(rr_set, CONFIG.morphology)
+@pytest.mark.parametrize("pipeline", ["offline", "causal"])
+def test_no_id_or_bookkeeping_column_is_ever_a_model_input(rr_set, pipeline):
+    columns = feature_columns(rr_set, CONFIG.morphology, pipeline)
     forbidden = {
         "db",
         "record",
@@ -202,6 +211,8 @@ def test_no_id_or_bookkeeping_column_is_ever_a_model_input(rr_set):
         "fold",
         "snap_shift",
         "snap_on_boundary",
+        "causal_snap_shift",
+        "causal_snap_on_boundary",
     }
     assert forbidden == set(BOOKKEEPING_COLUMNS)
     assert not forbidden & set(columns)
@@ -210,9 +221,10 @@ def test_no_id_or_bookkeeping_column_is_ever_a_model_input(rr_set):
 
 def test_feature_columns_exist_in_the_feature_table():
     rec, beats = synthetic_record(["N"] * 30)
-    feats = record_features(beats, rec, CONFIG)
+    feats, _ = record_features(beats, rec, CONFIG)
     for rr_set in ("none", "offline", "causal"):
-        assert set(feature_columns(rr_set, CONFIG.morphology)) <= set(feats.columns)
+        for pipeline in ("offline", "causal"):
+            assert set(feature_columns(rr_set, CONFIG.morphology, pipeline)) <= set(feats.columns)
     morph = morphology_features(triangle_window()[None, :], CONFIG.signal, CONFIG.morphology)
     assert list(morph.columns) == morphology_columns(CONFIG.morphology)
 
@@ -232,8 +244,9 @@ def test_feature_settings_hash_tracks_only_feature_sections():
 def test_window_rule_drops_keep_ids_rr_and_morphology_aligned():
     n = 30 * FS
     regular = list(range(400, n - 400, 288))
-    # Beat 2 sits 100 samples from the start (< 90 + 18) and the second-to-last beat
-    # 150 samples from the end (< 162 + 18), so the window rule drops both.
+    # Beat 2 sits 100 samples from the start (< 90 + 5 + 18) and the second-to-last beat
+    # 150 samples from the end (< 162 + 5 + 18), so the window rule drops both. The warm-up
+    # is switched off here, otherwise it would drop the early beats first.
     samples = np.array([50, 100] + regular + [n - 150, n - 60])
     rng = np.random.default_rng(1)
     signal = rng.normal(scale=0.01, size=n)
@@ -242,10 +255,76 @@ def test_window_rule_drops_keep_ids_rr_and_morphology_aligned():
     symbols[5] = "V"  # a marker to check rows stay aligned
     rec = Record("mitdb", "901", FS, signal, samples, symbols)
     beats = record_beats(rec, subject="901", split="DS1")
+    no_warmup = CONFIG.causal.model_copy(update={"filter_settle_s": 0.0, "min_history_s": 0.0})
 
-    feats = record_features(beats, rec, CONFIG)
+    feats, _ = record_features(beats, rec, CONFIG.model_copy(update={"causal": no_warmup}))
     np.testing.assert_array_equal(feats["sample"], samples[2:-2])
     # The first kept beat's RR reaches back to the dropped beat at sample 100.
     assert feats.loc[0, "rr_prev"] == pytest.approx((samples[2] - 100) / FS)
     assert feats.loc[feats["sample"] == samples[5], "aami_class"].item() == "V"
     assert (feats["r_amp"] > 0).all()  # every window is centred on its own spike
+
+
+def test_running_median_corr_uses_only_earlier_windows():
+    rng = np.random.default_rng(5)
+    windows = rng.normal(size=(6, 252))
+    corr = running_median_corr(windows)
+    assert np.isnan(corr[0])  # no earlier beat to compare with
+    assert corr[1] == pytest.approx(np.corrcoef(windows[1], windows[0])[0, 1])
+    template = np.median(windows[:4], axis=0)
+    assert corr[4] == pytest.approx(np.corrcoef(windows[4], template)[0, 1])
+    changed = windows.copy()
+    changed[4:] += rng.normal(size=(2, 252))
+    np.testing.assert_array_equal(running_median_corr(changed)[:4], corr[:4])
+
+
+def test_first_kept_beat_has_no_causal_median_corr():
+    rec, beats = synthetic_record(["N"] * 40, seconds=40)
+    feats, _ = record_features(beats, rec, CONFIG)
+    assert np.isnan(feats.loc[0, "causal_median_corr"])
+    assert feats.loc[1:, "causal_median_corr"].notna().all()
+    assert feats["median_corr"].notna().all()
+
+
+def test_window_scaling_record_mad_offline_and_past_mad_causal():
+    rec, beats = synthetic_record(["N"] * 40, seconds=40)
+    samples = beats["sample"].to_numpy()[10:20]
+    sig, margin = CONFIG.signal, CONFIG.signal.shift_margin
+    offsets = np.arange(-sig.window_before - margin, sig.window_after + margin)
+
+    wide, peaks, _ = pipeline_windows(rec.signal, samples, CONFIG, "offline")
+    filtered = bandpass(rec.signal, sig, "offline")
+    raw = filtered[peaks[:, None] + offsets]
+    centred = raw - np.median(raw[:, margin:-margin], axis=1, keepdims=True)
+    np.testing.assert_allclose(wide, centred / robust_scale(filtered))
+
+    wide, peaks, _ = pipeline_windows(rec.signal, samples, CONFIG, "causal")
+    filtered = bandpass(rec.signal, sig, "causal")
+    raw = filtered[peaks[:, None] + offsets]
+    centred = raw - np.median(raw[:, margin:-margin], axis=1, keepdims=True)
+    scale = np.array([robust_scale(filtered[max(1800, p - 3600) : p]) for p in peaks])
+    np.testing.assert_allclose(wide, centred / scale[:, None])
+
+
+def test_causal_features_and_window_ignore_signal_after_the_window_end():
+    rec, beats = synthetic_record(["N"] * 40, seconds=40)
+    feats, windows = record_features(beats, rec, CONFIG)
+    i = 12
+    snapped = feats.loc[i, "sample"] + feats.loc[i, "causal_snap_shift"]
+    window_end = snapped + CONFIG.signal.window_after - 1  # peak + 161
+
+    changed_signal = rec.signal.copy()
+    rng = np.random.default_rng(6)
+    changed_signal[window_end + 1 :] += rng.normal(scale=0.5, size=len(rec.signal) - window_end - 1)
+    changed = Record(rec.db, rec.record_id, FS, changed_signal, rec.beat_samples, rec.beat_symbols)
+    feats2, windows2 = record_features(beats, changed, CONFIG)
+
+    causal = [c for c in feats.columns if c.startswith("causal_")]
+    pd.testing.assert_frame_equal(feats.loc[:i, causal], feats2.loc[:i, causal])
+    margin = CONFIG.signal.shift_margin
+    np.testing.assert_array_equal(
+        central_crop(windows["causal"][: i + 1], margin),
+        central_crop(windows2["causal"][: i + 1], margin),
+    )
+    # The offline pipeline does see the change (zero-phase filter, record-wide scale).
+    assert not np.allclose(feats.loc[i, "r_amp"], feats2.loc[i, "r_amp"])

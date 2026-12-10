@@ -13,6 +13,7 @@ signal:
   bandpass_high_hz: 40.0
   filter_order: 3        # Butterworth
   peak_snap_ms: 50       # R peaks are moved to the local maximum within this distance
+  shift_margin: 5        # extra samples cut on each side of the window for training shifts only
 
 morphology:
   qrs_half_width_ms: 100   # QRS width, Q and S amplitudes are searched within R peak ± this
@@ -23,7 +24,8 @@ morphology:
 causal:
   rr_local_beats: 10     # local RR = mean of this many previous RR intervals
   scale_window_s: 10.0   # amplitude scale = MAD of the previous 10 s of filtered signal
-  min_history_s: 2.0     # beats earlier than this in a record are skipped
+  filter_settle_s: 5.0   # the forward filter's start-up transient; signal before this is never used
+  min_history_s: 2.0     # settled signal needed before a beat, so beats before 7 s are skipped
 
 cv:
   n_folds: 5

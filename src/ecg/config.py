@@ -37,6 +37,7 @@ class SignalConfig(_Section):
     bandpass_high_hz: float = Field(gt=0)
     filter_order: int = Field(gt=0)
     peak_snap_ms: float = Field(ge=0)
+    shift_margin: int = Field(ge=0)
 
 
 class MorphologyConfig(_Section):
@@ -49,6 +50,7 @@ class MorphologyConfig(_Section):
 class CausalConfig(_Section):
     rr_local_beats: int = Field(gt=0)
     scale_window_s: float = Field(gt=0)
+    filter_settle_s: float = Field(ge=0)
     min_history_s: float = Field(ge=0)
 
 

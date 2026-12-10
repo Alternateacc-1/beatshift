@@ -1,0 +1,82 @@
+import numpy as np
+import pandas as pd
+import pytest
+from toy import COLUMNS, CONFIG, toy_features
+
+import ecg.cv as cv
+from ecg.cv import (
+    check_oof_complete,
+    cross_validate,
+    fold_roles,
+    per_fold_scores,
+    pooled_scores,
+)
+
+
+def test_fold_roles_rotate_and_never_overlap():
+    for k in range(5):
+        stop, train = fold_roles(k, 5)
+        assert stop == (k + 1) % 5
+        assert sorted([k, stop, *train]) == [0, 1, 2, 3, 4]
+    assert fold_roles(4, 5) == (0, [1, 2, 3])
+
+
+def test_oof_covers_every_non_q_beat_once_per_seed():
+    features = toy_features()
+    oof = pd.concat([cross_validate(features, COLUMNS, CONFIG, seed) for seed in (0, 1)])
+    assert "Q" not in set(oof["aami_class"])
+    check_oof_complete(oof, features, n_seeds=2)
+    np.testing.assert_allclose(oof[cv.PROB_COLUMNS].sum(axis=1), 1.0)
+
+
+def test_each_model_sees_only_its_own_folds(monkeypatch):
+    features = toy_features()
+    calls = []
+    real_train = cv.train_gbm
+
+    def recording_train(X_train, y_train, X_stop, y_stop, cfg, seed):
+        calls.append((X_train.copy(), y_train.copy(), X_stop.copy(), y_stop.copy()))
+        return real_train(X_train, y_train, X_stop, y_stop, cfg, seed)
+
+    monkeypatch.setattr(cv, "train_gbm", recording_train)
+    cross_validate(features, COLUMNS, CONFIG, seed=0)
+
+    data = cv.scored_beats(features)
+    for k, (X_train, y_train, X_stop, y_stop) in enumerate(calls):
+        stop, train = fold_roles(k, 5)
+        expected_train = data[data["fold"].isin(train)]
+        expected_stop = data[data["fold"] == stop]
+        # Class weights are computed from y_train inside train_gbm, so matching y_train
+        # to the three training folds means the weights come from them alone.
+        assert list(X_train.columns) == COLUMNS
+        np.testing.assert_array_equal(X_train.to_numpy(), expected_train[COLUMNS].to_numpy())
+        np.testing.assert_array_equal(y_train, cv.encode(expected_train["aami_class"]))
+        np.testing.assert_array_equal(X_stop.to_numpy(), expected_stop[COLUMNS].to_numpy())
+        assert len(y_stop) == len(expected_stop)
+
+
+def test_unassigned_fold_raises():
+    features = toy_features()
+    features.loc[0, "fold"] = -1
+    with pytest.raises(ValueError):
+        cross_validate(features, COLUMNS, CONFIG, seed=0)
+
+
+def test_pooled_and_per_fold_tables():
+    features = toy_features()
+    oof = pd.concat([cross_validate(features, COLUMNS, CONFIG, seed) for seed in (0, 1)])
+    pooled = pooled_scores(oof)
+    assert pooled.index.tolist() == ["0", "1", "mean", "sd"]
+    assert pooled.loc["mean", "macro_f1"] == pytest.approx(
+        pooled.loc[["0", "1"], "macro_f1"].mean()
+    )
+    folds = per_fold_scores(oof)
+    assert len(folds) == 2 * 5 + 2
+    assert not any(c.startswith("F_") for c in folds.columns)  # F only from pooled OOF
+
+
+def test_check_oof_complete_catches_a_duplicate():
+    features = toy_features()
+    oof = cross_validate(features, COLUMNS, CONFIG, seed=0)
+    with pytest.raises(ValueError):
+        check_oof_complete(pd.concat([oof, oof.iloc[:1]]), features, n_seeds=1)

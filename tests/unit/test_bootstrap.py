@@ -3,6 +3,7 @@ import pytest
 
 from ecg.bootstrap import (
     bootstrap_scores,
+    difference_of_drops,
     group_confusions,
     paired_differences,
     percentile_interval,
@@ -59,3 +60,42 @@ def test_percentile_interval():
     assert low == pytest.approx(0.025) and high == pytest.approx(0.975)
     with_nan = np.append(values, np.nan)
     assert percentile_interval(with_nan, 0.95) == (low, high)
+
+
+def test_records_of_the_same_patient_are_always_drawn_together():
+    y_true, y_pred, records = toy_predictions()
+    patients = np.array([f"p{int(r[1:]) // 2}" for r in records])  # r0, r1 -> p0, ...
+    names, matrices = group_confusions(y_true, y_pred, patients)
+    _, by_record = group_confusions(y_true, y_pred, records)
+    assert list(names) == ["p0", "p1", "p2", "p3"]
+    np.testing.assert_array_equal(matrices[1], by_record[2] + by_record[3])
+
+
+def test_difference_of_drops_is_zero_when_both_models_agree():
+    y_true, y_pred, groups = toy_predictions()
+    _, first = group_confusions(y_true, y_pred, groups)
+    y2, p2, g2 = toy_predictions(seed=5)
+    _, second = group_confusions(y2, p2, g2)
+    c1, c2 = resample_counts(8, 300, seed=0), resample_counts(8, 300, seed=1)
+    deltas = difference_of_drops(first, second, first, second, c1, c2, macro_f1)
+    np.testing.assert_array_equal(deltas, 0.0)
+
+
+def test_difference_of_drops_matches_the_hand_computation():
+    y_true, y_pred, groups = toy_predictions()
+    _, a1 = group_confusions(y_true, y_pred, groups)
+    _, b1 = group_confusions(y_true, y_true, groups)  # B is perfect on the first set
+    y2, p2, g2 = toy_predictions(seed=5)
+    _, a2 = group_confusions(y2, p2, g2)
+    _, b2 = group_confusions(y2, y2, g2)
+    c1, c2 = resample_counts(8, 50, seed=0), resample_counts(8, 50, seed=1)
+    deltas = difference_of_drops(a1, a2, b1, b2, c1, c2, macro_f1)
+    r = 7
+    expected = (
+        macro_f1(np.einsum("g,gij->ij", c1[r], a1)) - macro_f1(np.einsum("g,gij->ij", c2[r], a2))
+    ) - 0.0
+    assert deltas[r] == pytest.approx(expected)
+
+
+def test_the_two_test_sets_are_drawn_independently():
+    assert not np.array_equal(resample_counts(22, 100, seed=0), resample_counts(22, 100, seed=1))

@@ -42,6 +42,32 @@ def paired_differences(
     )
 
 
+def difference_of_drops(
+    a_first: np.ndarray,
+    a_second: np.ndarray,
+    b_first: np.ndarray,
+    b_second: np.ndarray,
+    first_counts: np.ndarray,
+    second_counts: np.ndarray,
+    metric,
+) -> np.ndarray:
+    """[metric(A, first) - metric(A, second)] - [metric(B, first) - metric(B, second)] per resample.
+
+    This is H2's statistic: the drop from the first test set to the second for model A,
+    minus the same drop for model B. A and B share the draws within each test set (paired);
+    the two test sets are drawn independently, each with its own counts.
+    """
+    if len(first_counts) != len(second_counts):
+        raise ValueError("both test sets need the same number of resamples")
+    drop_a = bootstrap_scores(a_first, first_counts, metric) - bootstrap_scores(
+        a_second, second_counts, metric
+    )
+    drop_b = bootstrap_scores(b_first, first_counts, metric) - bootstrap_scores(
+        b_second, second_counts, metric
+    )
+    return drop_a - drop_b
+
+
 def percentile_interval(values: np.ndarray, level: float = 0.95) -> tuple[float, float]:
     """Percentile confidence interval, ignoring resamples where the metric is undefined."""
     values = values[np.isfinite(values)]

@@ -50,6 +50,7 @@ from ecg.data.download import VERSIONS, download_database, sha256_of, update_man
 from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, parse_incart_patients, split_of, subject_of
 from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record_features
+from ecg.final_eval import run_final_eval
 from ecg.leaky import LABEL as LEAKY_LABEL
 from ecg.leaky import run_leaky
 from ecg.metrics import confusion_matrix, macro_f1
@@ -719,6 +720,21 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser("power-check", help="H2 power check on DS1 OOF (offline GBM vs CNN)")
     stages.add_parser("conformal", help="fit LAC conformal thresholds on DS1 OOF (CNN)")
     stages.add_parser("ood", help="fit the OOD bands and record threshold on DS1")
+    final = stages.add_parser(
+        "final-eval", help="evaluate the frozen models on the test sets, once"
+    )
+    final_mode = final.add_mutually_exclusive_group()
+    final_mode.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="same code on DS1 stand-ins, with reproduction checks",
+    )
+    final_mode.add_argument(
+        "--preflight", action="store_true", help="test-set features without any model; counts only"
+    )
+    final.add_argument(
+        "--force", action="store_true", help="re-run once after a bug fix (both runs are reported)"
+    )
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -743,6 +759,9 @@ def main(argv: list[str] | None = None) -> None:
         run_conformal()
     elif args.stage == "ood":
         run_ood()
+    elif args.stage == "final-eval":
+        mode = "dry-run" if args.dry_run else "preflight" if args.preflight else "final"
+        run_final_eval(mode, force=args.force)
 
 
 if __name__ == "__main__":

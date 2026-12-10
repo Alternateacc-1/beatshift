@@ -2,7 +2,7 @@
 
 Single-lead heartbeat classification (AAMI N/S/V/F) evaluated on patients the model has never seen (MIT-BIH DS2) and on a second hospital (INCART), instead of on a random beat split that leaks patients between training and test.
 
-**Work in progress (v1).** Everything below comes from the training records (MIT-BIH DS1) only. The test sets (DS2 and INCART) have not been used for any prediction or score yet. They are evaluated once, after the models are frozen and the analysis plan is registered.
+**Work in progress.** The test sets (DS2 and INCART) were evaluated once, on 2026-12-11, after the models were frozen and the analysis plan was registered. The main result is below. Everything under "Development results" comes from the training records (MIT-BIH DS1) only.
 
 ## Data
 
@@ -22,7 +22,52 @@ A half-hour record holds about 2,000 beats from one person, and that person's be
 
 The honest setup keeps whole patients apart. Here, model selection uses 5-fold cross-validation on DS1 where each fold holds whole records, and the final test is on DS2, a separate set of patients (de Chazal et al. 2004). Records 201 and 202 come from the same man, so DS2 is also reported without record 202.
 
-## Results so far (DS1 only)
+## Main result
+
+The analysis plan was written and frozen before any test-set prediction: [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md), tag `preregistration-frozen`. The 60 frozen models (15 per ensemble) were checked by SHA-256 before the run. The full results, the error analysis and a comparison with published work are in [`docs/RESULTS.md`](docs/RESULTS.md).
+
+**The same gradient-boosted-tree setup scores macro-F1 0.948 on a random beat split of DS1, and 0.534 [0.480, 0.633] on the unseen DS2 patients.** The CNN scores 0.594 [0.520, 0.615] on DS2.
+
+Macro-F1 over N, S, V, F (primary metric):
+
+| Evaluation | GBM, offline | GBM, causal | CNN, offline | CNN, causal |
+|---|---|---|---|---|
+| Random beat split of DS1 (**deliberately wrong**) | 0.948 ± 0.014 | — | — | — |
+| DS1 5-fold grouped CV (model selection) | 0.508 ± 0.009 | 0.515 ± 0.007 | 0.482 ± 0.020 | 0.458 ± 0.021 |
+| MIT-BIH DS2 (unseen patients) | 0.534 [0.480, 0.633] | 0.531 [0.480, 0.607] | 0.594 [0.520, 0.615] | 0.582 [0.530, 0.600] |
+| DS2 without record 202 | 0.529 [0.476, 0.624] | 0.528 [0.478, 0.603] | 0.600 [0.511, 0.620] | 0.587 [0.525, 0.607] |
+| INCART (second hospital) | 0.684 [0.566, 0.745] | 0.681 [0.569, 0.731] | 0.643 [0.506, 0.698] | 0.615 [0.494, 0.684] |
+
+Macro-F1 over N, S, V (pre-registered secondary metric):
+
+| Evaluation | GBM, offline | GBM, causal | CNN, offline | CNN, causal |
+|---|---|---|---|---|
+| Random beat split of DS1 (**deliberately wrong**) | 0.966 ± 0.006 | — | — | — |
+| DS1 5-fold grouped CV (model selection) | 0.677 ± 0.012 | 0.687 ± 0.010 | 0.642 ± 0.027 | 0.611 ± 0.028 |
+| MIT-BIH DS2 (unseen patients) | 0.713 [0.640, 0.844] | 0.703 [0.637, 0.806] | 0.792 [0.693, 0.820] | 0.776 [0.707, 0.799] |
+| DS2 without record 202 | 0.705 [0.635, 0.832] | 0.698 [0.634, 0.801] | 0.800 [0.681, 0.827] | 0.783 [0.700, 0.809] |
+| INCART (second hospital) | 0.843 [0.683, 0.922] | 0.857 [0.710, 0.920] | 0.846 [0.665, 0.914] | 0.804 [0.645, 0.891] |
+
+How to read the tables:
+- **DS1 rows** are means ± SD over 3 training seeds. The random split was run only for the offline GBM ("—").
+- **Test-set rows** are the 15-model ensembles, with 95 % bootstrap intervals over whole records (DS2) or whole patients (INCART).
+- A row for patient adaptation (H3) will be added in a later version.
+- Sources: `results/leaky.csv`, `results/cv_<model>_<pipeline>.csv` (DS1 rows) and `results/final/scores.csv` (test-set rows).
+
+What the test sets show:
+- **F (fusion) beats score about 0 on DS2 for every model.** 362 of DS2's 388 F beats come from one patient (record 213), and almost all F beats in training come from one other patient (record 208). The 4-class number on DS2 is therefore close to the mean of three working classes and a zero, which is why the N, S, V number is shown next to it.
+- **Making the pipeline causal (real-time capable) shows no evidence of a loss (H1, not supported).**
+  - The causal minus offline macro-F1 on DS2 is −0.004 [−0.048, 0.008] for the GBM and −0.012 [−0.038, 0.023] for the CNN.
+  - Losses of up to about 0.05 cannot be ruled out.
+  - The S-class part is not supported either.
+- **INCART scores higher than DS2, but this is not evidence of generalisation.** The two test sets differ in class mix and in how hard their ectopic beats are; see `docs/RESULTS.md`. The pre-registered GBM-versus-CNN comparison across the two sets (H2) is descriptive: Δ = −0.100 [−0.186, 0.045], where Δ = drop(GBM) − drop(CNN) and drop = DS2 macro-F1 − INCART macro-F1.
+- **One record decides the S results on DS2.**
+  - Record 232 holds 75 % of DS2's S beats. Its S beats are early relative to the recent beats but not relative to the record's median interval, because they make up most of the record.
+  - The GBM's S sensitivity is 0.14 on DS2 and 0.55 without 232. The offline CNN catches 40 % of 232's S beats.
+- **Detected R peaks (XQRS) instead of annotated ones change DS2 macro-F1 by −0.005 to −0.011.**
+- **The GBM result is consistent with the closest prior work.** Alforja & Aban (medRxiv 2026) report DS2 macro-F1 0.58 (record bootstrap 0.49–0.67) for gradient-boosted trees, and 0.63 without record 232. Their 0.58 lies inside our interval, and without 232 the two are 0.63 and 0.606. Most of the gap is F: their F-F1 is 0.20, ours 0.
+
+## Development results (DS1 only)
 
 ### Why the split matters
 
@@ -33,7 +78,7 @@ The same LightGBM model on the same 22 DS1 patients (46 features: 6 RR-interval 
 | Random beat split on DS1 (**deliberately wrong evaluation**) | GBM | 0.948 ± 0.014 | 0.966 ± 0.006 | 0.928 / 0.917 | 0.986 / 0.970 | patients leak between training and test |
 | DS1 5-fold grouped CV | GBM | 0.508 ± 0.009 | 0.677 ± 0.012 | 0.220 / 0.194 | 0.892 / 0.810 | pooled out-of-fold beats; model selection only |
 
-Macro-F1 over N, S, V, F is the primary metric; macro-F1 over N, S, V is shown next to it because F beats come mostly from one patient (below). Values are means ± SD over 3 training seeds (in the random-split row, each seed also draws a new split). Se = sensitivity, +P = positive predictive value. Confidence intervals that resample records come with the final evaluation. Sources: `results/leaky.csv`, `results/cv_gbm_offline.csv`.
+Macro-F1 over N, S, V, F is the primary metric; macro-F1 over N, S, V is shown next to it because F beats come mostly from one patient (below). Values are means ± SD over 3 training seeds (in the random-split row, each seed also draws a new split). Se = sensitivity, +P = positive predictive value. Intervals that resample records are given for the test sets (main result above). Sources: `results/leaky.csv`, `results/cv_gbm_offline.csv`.
 
 What the gap shows:
 - Macro-F1 falls from 0.95 to 0.51 once patients are kept apart. Overall accuracy hardly moves (0.993 vs 0.946), because 90 % of beats are normal. That is why accuracy is not used as the headline.
@@ -83,6 +128,8 @@ uv run python -m ecg cv --model cnn --pipeline causal
 uv run python -m ecg cv --model cnn --pipeline offline --no-augment
 uv run python -m ecg calibrate
 uv run python -m ecg power-check
+uv run python -m ecg final-eval
+uv run python -m ecg final-report
 ```
 
-`build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+`final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.

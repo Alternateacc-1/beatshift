@@ -1,0 +1,24 @@
+{
+ "evaluation": "DS1 only: bands from all DS1 beats, X from leave-one-record-out shares",
+ "bands": {
+  "causal_rr_prev": {
+   "low": 0.35,
+   "high": 1.4194444444444445
+  },
+  "causal_scale_mv": {
+   "low": 0.02641466073648996,
+   "high": 0.29015686456971007
+  },
+  "causal_r_amp": {
+   "low": -16.53712485108074,
+   "high": 48.60051293539394
+  },
+  "noise_index": {
+   "low": 0.02011643435806036,
+   "high": 0.22714286357164234
+  }
+ },
+ "record_threshold_x": 0.21933445863777962,
+ "n_records": 22,
+ "n_beats": 50797
+}

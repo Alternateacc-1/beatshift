@@ -213,6 +213,7 @@ def test_no_id_or_bookkeeping_column_is_ever_a_model_input(rr_set, pipeline):
         "snap_on_boundary",
         "causal_snap_shift",
         "causal_snap_on_boundary",
+        "causal_scale_mv",
     }
     assert forbidden == set(BOOKKEEPING_COLUMNS)
     assert not forbidden & set(columns)
@@ -292,18 +293,19 @@ def test_window_scaling_record_mad_offline_and_past_mad_causal():
     sig, margin = CONFIG.signal, CONFIG.signal.shift_margin
     offsets = np.arange(-sig.window_before - margin, sig.window_after + margin)
 
-    wide, peaks, _ = pipeline_windows(rec.signal, samples, CONFIG, "offline")
+    wide, peaks, _, _ = pipeline_windows(rec.signal, samples, CONFIG, "offline")
     filtered = bandpass(rec.signal, sig, "offline")
     raw = filtered[peaks[:, None] + offsets]
     centred = raw - np.median(raw[:, margin:-margin], axis=1, keepdims=True)
     np.testing.assert_allclose(wide, centred / robust_scale(filtered))
 
-    wide, peaks, _ = pipeline_windows(rec.signal, samples, CONFIG, "causal")
+    wide, peaks, _, returned_scale = pipeline_windows(rec.signal, samples, CONFIG, "causal")
     filtered = bandpass(rec.signal, sig, "causal")
     raw = filtered[peaks[:, None] + offsets]
     centred = raw - np.median(raw[:, margin:-margin], axis=1, keepdims=True)
     scale = np.array([robust_scale(filtered[max(1800, p - 3600) : p]) for p in peaks])
     np.testing.assert_allclose(wide, centred / scale[:, None])
+    np.testing.assert_allclose(returned_scale, scale)
 
 
 def test_causal_features_and_window_ignore_signal_after_the_window_end():

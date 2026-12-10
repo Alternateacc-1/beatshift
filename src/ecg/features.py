@@ -38,7 +38,9 @@ CAUSAL_RR = ["rr_prev", "rr_prev_local", "rr_prev_rec"]
 ID_COLUMNS = ["db", "record", "subject", "sample", "symbol", "aami_class", "split", "fold"]
 # Stored in the feature table for checking, never given to a model.
 SNAP_COLUMNS = ["snap_shift", "snap_on_boundary", "causal_snap_shift", "causal_snap_on_boundary"]
-BOOKKEEPING_COLUMNS = ID_COLUMNS + SNAP_COLUMNS
+# Each beat's causal amplitude scale in mV, for the distribution-shift flag; never a model input.
+SCALE_COLUMNS = ["causal_scale_mv"]
+BOOKKEEPING_COLUMNS = ID_COLUMNS + SNAP_COLUMNS + SCALE_COLUMNS
 SHAPE_COLUMNS = [
     "qrs_width_ms",
     "r_amp",
@@ -214,24 +216,24 @@ def morphology_features(
 
 def pipeline_windows(
     signal: np.ndarray, samples: np.ndarray, config: Config, pipeline: str
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Filter, snap and cut the widened, normalised windows of the given beats for one pipeline.
 
     Offline windows are divided by the record's MAD, causal ones by each beat's causal MAD.
-    Returns the windows (252 + 2 * shift_margin samples), the snapped peaks and the
-    snap-boundary flags.
+    Returns the windows (252 + 2 * shift_margin samples), the snapped peaks, the
+    snap-boundary flags and each beat's amplitude scale (in the signal's units, mV).
     """
     sig = config.signal
     filtered = bandpass(signal, sig, pipeline)
     peaks, on_boundary = snap_peaks(filtered, samples, snap_radius(sig))
     if pipeline == "offline":
-        scale = robust_scale(filtered)
+        scale = np.full(len(peaks), robust_scale(filtered))
     else:
         settle = settle_sample(sig, config.causal)
         check_settled(peaks - sig.window_before - sig.shift_margin, settle, "window")
         scale = causal_scale(filtered, peaks, sig, config.causal)
     windows = beat_windows(filtered, peaks, sig, scale, sig.shift_margin)
-    return windows, peaks, on_boundary
+    return windows, peaks, on_boundary, scale
 
 
 def record_features(
@@ -257,10 +259,14 @@ def record_features(
     kept = beats.loc[keep, ID_COLUMNS].reset_index(drop=True)
     snaps, morphs, windows = {}, [], {}
     for pipeline in ("offline", "causal"):
-        wide, peaks, on_boundary = pipeline_windows(rec.signal, samples[keep], config, pipeline)
+        wide, peaks, on_boundary, scale = pipeline_windows(
+            rec.signal, samples[keep], config, pipeline
+        )
         prefix = "" if pipeline == "offline" else "causal_"
         snaps[f"{prefix}snap_shift"] = peaks - samples[keep]
         snaps[f"{prefix}snap_on_boundary"] = on_boundary
+        if pipeline == "causal":
+            snaps["causal_scale_mv"] = scale
         central = central_crop(wide, sig.shift_margin)
         morphs.append(
             morphology_features(central, sig, config.morphology, pipeline).add_prefix(prefix)
@@ -268,7 +274,7 @@ def record_features(
         windows[pipeline] = wide.astype(np.float32)
     parts = [
         kept,
-        pd.DataFrame(snaps)[SNAP_COLUMNS],
+        pd.DataFrame(snaps)[SNAP_COLUMNS + SCALE_COLUMNS],
         rr_offline[keep].reset_index(drop=True),
         rr_causal[keep].reset_index(drop=True),
         *morphs,

@@ -1,0 +1,86 @@
+"""Load and validate the project config.
+
+All tunable numbers live in configs/default.yaml. This module reads that file,
+checks it with pydantic, and gives each config a short hash. The hash is logged
+with every run, so any result can be traced back to the exact settings behind it.
+"""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_PATH = REPO_ROOT / "configs" / "default.yaml"
+
+
+class _Section(BaseModel):
+    # Unknown keys are an error, so a typo in the YAML fails loudly instead of
+    # being silently ignored. Frozen, so nothing can change the config mid-run.
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class DataConfig(_Section):
+    dir: Path
+
+
+class SignalConfig(_Section):
+    fs: int = Field(gt=0)
+    window_before: int = Field(gt=0)
+    window_after: int = Field(gt=0)
+    bandpass_low_hz: float = Field(gt=0)
+    bandpass_high_hz: float = Field(gt=0)
+    filter_order: int = Field(gt=0)
+    peak_snap_ms: float = Field(ge=0)
+
+
+class CausalConfig(_Section):
+    rr_local_beats: int = Field(gt=0)
+    scale_window_s: float = Field(gt=0)
+    min_history_s: float = Field(ge=0)
+
+
+class CVConfig(_Section):
+    n_folds: int = Field(ge=2)
+    seeds: list[int]
+
+
+class Config(_Section):
+    data: DataConfig
+    signal: SignalConfig
+    causal: CausalConfig
+    cv: CVConfig
+
+
+def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
+    """Read a YAML config file and validate it."""
+    with open(path, encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+    return Config.model_validate(raw)
+
+
+def config_hash(config: Config) -> str:
+    """Return a short hash of the config contents.
+
+    Keys are sorted before hashing, so reordering the YAML file does not change
+    the hash, but changing any value does.
+    """
+    text = json.dumps(config.model_dump(mode="json"), sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def resolve_data_dir(config: Config) -> Path:
+    """Return the data folder as an absolute path.
+
+    The ECG_DATA_DIR environment variable wins if it is set. A relative path
+    is taken relative to the repo root, not the current working directory, so
+    commands behave the same wherever they are started from.
+    """
+    from_env = os.environ.get("ECG_DATA_DIR")
+    path = Path(from_env) if from_env else config.data.dir
+    if not path.is_absolute():
+        path = REPO_ROOT / path
+    return path

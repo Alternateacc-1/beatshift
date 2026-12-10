@@ -1,0 +1,23 @@
+# Every tunable number in the pipeline lives here.
+# src/ecg/config.py validates this file, and its hash is logged with every run.
+
+data:
+  dir: data              # relative to the repo root; the ECG_DATA_DIR environment variable overrides it
+
+signal:
+  fs: 360                # all records are resampled to this rate (Hz)
+  window_before: 90      # samples before the R peak (0.25 s)
+  window_after: 162      # samples after the R peak (0.45 s)
+  bandpass_low_hz: 0.5
+  bandpass_high_hz: 40.0
+  filter_order: 3        # Butterworth
+  peak_snap_ms: 50       # R peaks are moved to the local maximum within this distance
+
+causal:
+  rr_local_beats: 10     # local RR = mean of this many previous RR intervals
+  scale_window_s: 10.0   # amplitude scale = MAD of the previous 10 s of filtered signal
+  min_history_s: 2.0     # beats earlier than this in a record are skipped
+
+cv:
+  n_folds: 5
+  seeds: [0, 1, 2]

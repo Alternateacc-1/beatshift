@@ -1,6 +1,6 @@
 .venv/
-data/
-models/
+/data/
+/models/
 mlruns/
 mlartifacts/
 __pycache__/
@@ -13,3 +13,6 @@ mlflow.db
 .env
 results/tmp/
 .tools/
+*.pth
+*.ckpt
+*.onnx

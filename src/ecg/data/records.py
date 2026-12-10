@@ -37,6 +37,19 @@ def resample(signal: np.ndarray, samples: np.ndarray, fs: int, target_fs: int):
     return new_signal, new_samples
 
 
+def resampled_length(n_samples: int, fs: int, target_fs: int) -> int:
+    """Length of a signal after resample_poly from fs to target_fs (ceil of n * up / down)."""
+    g = gcd(target_fs, fs)
+    up, down = target_fs // g, fs // g
+    return -(-n_samples * up // down)
+
+
+def record_length(db: str, record_id: str, raw_dir: Path, target_fs: int) -> int:
+    """Number of samples a record has at target_fs, read from its header without the signal."""
+    header = wfdb.read_header(raw_dir / db / record_id)
+    return resampled_length(header.n_frames, int(round(header.fs)), target_fs)
+
+
 def read_record(db: str, record_id: str, raw_dir: Path, target_fs: int) -> Record:
     """Load one lead of a record plus its beat annotations, resampled to target_fs."""
     path = raw_dir / db / record_id

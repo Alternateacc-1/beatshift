@@ -1,12 +1,13 @@
 import json
 
 import numpy as np
+import pandas as pd
 import pytest
 import wfdb
 
-from ecg.config import RESULTS_DIR, load_config
+from ecg.config import RESULTS_DIR, load_config, resolve_data_dir
 from ecg.data.beats import per_record_counts
-from ecg.data.records import read_record
+from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, make_folds
 
 pytestmark = pytest.mark.data
@@ -67,3 +68,22 @@ def test_saved_folds_match_the_beat_table_and_are_reproducible(beats):
     per_fold = ds1.groupby("fold")["aami_class"].value_counts().unstack(fill_value=0)
     assert (per_fold["S"] > 0).all()
     assert (per_fold["V"] > 0).all()
+
+
+def test_header_length_matches_the_signal(raw_dir):
+    rec = read_record("mitdb", "101", raw_dir, target_fs=360)
+    assert record_length("mitdb", "101", raw_dir, target_fs=360) == len(rec.signal)
+
+
+def test_features_cover_exactly_the_kept_ds1_beats():
+    path = resolve_data_dir(load_config()) / "processed" / "features_ds1.parquet"
+    if not path.exists():
+        pytest.skip("features not built (run: python -m ecg features)")
+    drops_path = RESULTS_DIR / "edge_drops.csv"
+    if not drops_path.exists():
+        pytest.skip("edge drops not reported (run: python -m ecg preprocess-report)")
+    features = pd.read_parquet(path)
+    assert set(features["split"]) == {"DS1"}
+    drops = pd.read_csv(drops_path, index_col=["split", "class"])
+    kept = drops.loc["DS1", "kept"].to_dict()
+    assert features["aami_class"].value_counts().to_dict() == {c: n for c, n in kept.items() if n}

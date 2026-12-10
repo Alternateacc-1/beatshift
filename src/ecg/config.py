@@ -93,6 +93,14 @@ class CNNConfig(_Section):
     wander_max_fraction: float = Field(ge=0)
 
 
+class EvaluationConfig(_Section):
+    ece_bins: int = Field(gt=0)
+    bootstrap_resamples: int = Field(gt=0)
+    bootstrap_seed: int
+    interval_level: float = Field(gt=0, lt=1)
+    h2_max_width: float = Field(gt=0)
+
+
 class Config(_Section):
     data: DataConfig
     signal: SignalConfig
@@ -102,6 +110,7 @@ class Config(_Section):
     gbm: GBMConfig
     leaky: LeakyConfig
     cnn: CNNConfig
+    evaluation: EvaluationConfig
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:

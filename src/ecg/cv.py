@@ -8,6 +8,7 @@ The model is plugged in as a fit/predict function, so the GBM and the CNN go thr
 exactly the same folds, bookkeeping and scoring.
 """
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -38,6 +39,13 @@ def scored_beats(features: pd.DataFrame) -> pd.DataFrame:
     return features[features["aami_class"] != "Q"].reset_index(drop=True)
 
 
+def scored_windows(features: pd.DataFrame, windows: np.ndarray) -> np.ndarray:
+    """The windows of the scored beats, row-aligned with scored_beats(features)."""
+    if len(windows) != len(features):
+        raise ValueError("windows and feature table have different lengths")
+    return windows[(features["aami_class"] != "Q").to_numpy()]
+
+
 def model_file(model_dir: Path, fold: int, seed: int, suffix: str) -> Path:
     """Where the model that scores `fold` for `seed` is saved."""
     return model_dir / f"fold{fold}_seed{seed}{suffix}"
@@ -51,9 +59,17 @@ FitPredict = Callable[
 
 
 def gbm_fit_predict(
-    data: pd.DataFrame, columns: list[str], config: Config, model_dir: Path | None = None
+    data: pd.DataFrame,
+    columns: list[str],
+    config: Config,
+    model_dir: Path | None = None,
+    provenance: dict | None = None,
 ) -> FitPredict:
-    """Fit/predict function for the GBM; saves each fold model (best round) if model_dir is set."""
+    """Fit/predict function for the GBM.
+
+    If model_dir is set, each fold model (best round) is saved there, with a JSON file next
+    to it saying what it was trained on (provenance, fold, seed, input columns).
+    """
     X = data[columns]
     y = encode(data["aami_class"])
 
@@ -63,6 +79,9 @@ def gbm_fit_predict(
             model_dir.mkdir(parents=True, exist_ok=True)
             path = model_file(model_dir, fold, seed, ".txt")
             booster.save_model(path, num_iteration=booster.best_iteration)
+            about = {**(provenance or {}), "fold": fold, "seed": seed, "columns": columns}
+            text = json.dumps(about, indent=1) + "\n"
+            model_file(model_dir, fold, seed, ".json").write_text(text, encoding="utf-8")
         logits = predict_logits(booster, X[is_scored])
         proba = predict_proba(booster, X[is_scored])
         return logits, proba, {"best_iteration": booster.best_iteration}

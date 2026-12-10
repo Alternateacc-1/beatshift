@@ -1,3 +1,5 @@
+import json
+
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -98,3 +100,23 @@ def test_fold_models_are_saved_and_reproduce_the_oof_logits(tmp_path):
         scored = data[data["fold"] == k]
         logits = booster.predict(scored[COLUMNS], raw_score=True)
         np.testing.assert_array_equal(logits, oof.loc[oof["fold"] == k, cv.LOGIT_COLUMNS])
+
+
+def test_scored_windows_follow_scored_beats_with_q_rows_removed():
+    features = toy_features()  # has Q beats in every record
+    windows = np.arange(len(features), dtype=float)[:, None] * np.ones((1, 3))
+    picked = cv.scored_windows(features, windows)
+    original_rows = np.flatnonzero(features["aami_class"] != "Q")
+    np.testing.assert_array_equal(picked[:, 0], original_rows)
+    assert len(picked) == len(cv.scored_beats(features))
+    with pytest.raises(ValueError):
+        cv.scored_windows(features, windows[:-1])
+
+
+def test_gbm_fold_models_carry_their_provenance(tmp_path):
+    features = toy_features()
+    about = {"pipeline": "offline", "feature_settings_hash": "abc"}
+    fit_predict = gbm_fit_predict(cv.scored_beats(features), COLUMNS, CONFIG, tmp_path, about)
+    cross_validate(features, CONFIG, 0, fit_predict)
+    saved = json.loads(cv.model_file(tmp_path, 3, 0, ".json").read_text(encoding="utf-8"))
+    assert saved == {**about, "fold": 3, "seed": 0, "columns": COLUMNS}

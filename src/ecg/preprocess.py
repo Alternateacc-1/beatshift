@@ -110,6 +110,7 @@ def causal_scale(
     """Per-beat MAD of the causally filtered signal over [max(settle, peak - 10 s), peak)."""
     settle = settle_sample(sig, causal)
     starts = np.maximum(settle, peaks - round(causal.scale_window_s * sig.fs))
+    # Holds by construction; kept as an explicit guard against later edits to the line above.
     check_settled(starts, settle, "scale range")
     if np.any(peaks <= starts):
         raise ValueError("a beat has no settled signal before it; apply the edge rule first")
@@ -117,7 +118,7 @@ def causal_scale(
 
 
 def robust_scale(filtered: np.ndarray) -> float:
-    """Median absolute deviation of the filtered record (uses no labels)."""
+    """Median absolute deviation of a stretch of filtered signal (uses no labels)."""
     return float(np.median(np.abs(filtered - np.median(filtered))))
 
 
@@ -136,10 +137,14 @@ def beat_windows(
     # Negative indices would silently wrap around to the end of the record.
     if index.size and (index.min() < 0 or index.max() >= len(filtered)):
         raise ValueError("a beat window crosses the record edge; apply the edge rule first")
+    scale = np.reshape(scale, (-1, 1))
+    # A flat or saturated stretch would give a zero scale and infinite windows.
+    if not np.all(np.isfinite(scale) & (scale > 0)):
+        raise ValueError("amplitude scale must be finite and positive")
     windows = filtered[index]
     central = windows[:, margin : windows.shape[1] - margin]
     windows = windows - np.median(central, axis=1, keepdims=True)
-    return windows / np.reshape(scale, (-1, 1))
+    return windows / scale
 
 
 def central_crop(windows: np.ndarray, margin: int) -> np.ndarray:

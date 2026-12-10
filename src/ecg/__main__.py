@@ -9,16 +9,44 @@ from pathlib import Path
 import mlflow
 import numpy as np
 import pandas as pd
+from scipy.special import softmax
 
-from ecg.config import MODELS_DIR, RESULTS_DIR, Config, load_config, resolve_data_dir
-from ecg.cv import check_oof_complete, gbm_fit_predict, headline, run_seeds
+from ecg.bootstrap import group_confusions, paired_differences, percentile_interval, resample_counts
+from ecg.calibrate import (
+    BEAT_KEYS,
+    ece,
+    fit_temperature,
+    nll,
+    reliability_table,
+    seed_averaged_predictions,
+)
+from ecg.config import (
+    MODELS_DIR,
+    REPO_ROOT,
+    RESULTS_DIR,
+    Config,
+    config_hash,
+    load_config,
+    resolve_data_dir,
+)
+from ecg.cv import (
+    LOGIT_COLUMNS,
+    check_oof_complete,
+    gbm_fit_predict,
+    headline,
+    run_seeds,
+    scored_windows,
+)
 from ecg.data.beats import assign_folds, class_counts, per_record_counts, record_beats
-from ecg.data.download import VERSIONS, download_database, update_manifest
+from ecg.data.download import VERSIONS, download_database, sha256_of, update_manifest
 from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, parse_incart_patients, split_of, subject_of
 from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record_features
 from ecg.leaky import LABEL as LEAKY_LABEL
 from ecg.leaky import run_leaky
+from ecg.metrics import confusion_matrix, macro_f1
+from ecg.models.gbm import encode
+from ecg.plots import reliability_figure
 from ecg.preprocess import (
     PIPELINES,
     bandpass,
@@ -28,7 +56,7 @@ from ecg.preprocess import (
     snap_radius,
     snap_shift_summary,
 )
-from ecg.tracking import check_manifest, start_run
+from ecg.tracking import check_manifest, git_commit, start_run
 
 
 def run_download(db: str) -> None:
@@ -168,6 +196,7 @@ def run_features() -> None:
     features.to_parquet(path, index=False)
     for pipeline in PIPELINES:
         np.save(windows_path(config, pipeline), np.concatenate(windows[pipeline]))
+        provenance[f"windows_{pipeline}_sha256"] = sha256_of(windows_path(config, pipeline))
     provenance_text = json.dumps({**provenance, "n_beats": len(features)}, indent=1) + "\n"
     provenance_path.write_text(provenance_text, encoding="utf-8", newline="\n")
     print(f"{len(features)} DS1 beats, {features.shape[1]} columns -> {path}, plus windows")
@@ -193,7 +222,12 @@ def load_features(config: Config) -> pd.DataFrame:
 
 def load_windows(config: Config, features: pd.DataFrame, pipeline: str) -> np.ndarray:
     """Read one pipeline's DS1 windows, checking they match the loaded feature table."""
-    windows = np.load(windows_path(config, pipeline))
+    path = windows_path(config, pipeline)
+    _, provenance_path = features_paths(config)
+    built_with = json.loads(provenance_path.read_text(encoding="utf-8"))
+    if sha256_of(path) != built_with.get(f"windows_{pipeline}_sha256"):
+        raise ValueError(f"{path.name} is not the file built with the features; rerun features")
+    windows = np.load(path)
     if len(windows) != len(features):
         raise ValueError("windows do not match the feature table; rerun: python -m ecg features")
     return windows
@@ -268,6 +302,16 @@ def cv_run(
     return pooled
 
 
+def model_provenance(config: Config, pipeline: str) -> dict:
+    """What a saved fold model was trained on, stored with it."""
+    return {
+        "pipeline": pipeline,
+        "feature_settings_hash": feature_settings_hash(config),
+        "config_hash": config_hash(config),
+        "git_commit": git_commit(),
+    }
+
+
 def model_dir_param(model_dir: Path | None) -> dict:
     """The fold-model folder as an MLflow parameter (relative to the repo)."""
     if model_dir is None:
@@ -297,8 +341,10 @@ def gbm_cv_run(
         **model_dir_param(model_dir),
     }
 
+    provenance = model_provenance(config, pipeline)
+
     def make_fit_predict(data):
-        return gbm_fit_predict(data, columns, config, model_dir)
+        return gbm_fit_predict(data, columns, config, model_dir, provenance)
 
     labels = {**labels, "n_features": len(columns)}
     return cv_run(
@@ -323,7 +369,8 @@ def cnn_cv_run(
 
     rr_columns = RR_SETS[pipeline]
     windows = load_windows(config, features, pipeline)
-    scored_windows = windows[(features["aami_class"] != "Q").to_numpy()]
+    windows = scored_windows(features, windows)
+    provenance = model_provenance(config, pipeline)
     n_params = parameter_count(BeatCNN(len(rr_columns), config.cnn.dropout))
     params = {
         "model": "cnn",
@@ -334,7 +381,7 @@ def cnn_cv_run(
     }
 
     def make_fit_predict(data):
-        return cnn_fit_predict(data, scored_windows, rr_columns, config, model_dir)
+        return cnn_fit_predict(data, windows, rr_columns, config, model_dir, provenance)
 
     labels = {**labels, "n_params": n_params}
     return cv_run(
@@ -443,6 +490,113 @@ def run_rr_ablation(model: str) -> None:
     print(summary[["mlflow_run_id", "macro_f1", "macro_f1_nsv", "S_se", "S_ppv", "V_se", "V_ppv"]])
 
 
+VARIANTS = [("gbm", "offline"), ("gbm", "causal"), ("cnn", "offline"), ("cnn", "causal")]
+CALIBRATION_LABEL = "DS1 out-of-fold, in-sample (T fitted on these same predictions)"
+TEMPERATURES_PATH = RESULTS_DIR / "temperatures.json"
+FIGURES_DIR = REPO_ROOT / "reports" / "figures"
+
+
+def load_oof(config: Config, name: str) -> pd.DataFrame:
+    """Out-of-fold predictions saved by a cv run (one row per beat and seed)."""
+    return pd.read_parquet(resolve_data_dir(config) / "processed" / "oof" / f"{name}.parquet")
+
+
+def run_calibrate(config: Config | None = None) -> None:
+    """Fit one temperature per model and pipeline on the pooled single-model DS1 OOF logits."""
+    config = config or load_config()
+    bins = config.evaluation.ece_bins
+    rows, panels, temperatures = [], {}, {}
+    with start_run(config, "calibrate") as run:
+        mlflow.log_params({"ece_bins": bins, "evaluation": CALIBRATION_LABEL})
+        for model, pipeline in VARIANTS:
+            name = f"{model}_{pipeline}"
+            oof = load_oof(config, name)
+            logits = oof[LOGIT_COLUMNS].to_numpy()
+            y = encode(oof["aami_class"])
+            temperature = fit_temperature(logits, y)
+            before = softmax(logits, axis=1)
+            after = softmax(logits / temperature, axis=1)
+            temperatures[name] = temperature
+            rows.append(
+                {
+                    "model": model,
+                    "pipeline": pipeline,
+                    "evaluation": CALIBRATION_LABEL,
+                    "n_predictions": len(oof),
+                    "temperature": temperature,
+                    "nll_before": nll(logits, y),
+                    "nll_after": nll(logits, y, temperature),
+                    "ece_before": ece(before, y, bins),
+                    "ece_after": ece(after, y, bins),
+                }
+            )
+            panels[f"{model}, {pipeline}"] = {
+                "before (T = 1)": reliability_table(before, y, bins),
+                f"after (T = {temperature:.2f})": reliability_table(after, y, bins),
+            }
+        table = pd.DataFrame(rows).set_index(["model", "pipeline"])
+        table["mlflow_run_id"] = run.info.run_id
+        save_table(table, "calibration.csv")
+        # Full precision: these are the temperatures the frozen ensembles use.
+        text = json.dumps(temperatures, indent=1) + "\n"
+        TEMPERATURES_PATH.write_text(text, encoding="utf-8", newline="\n")
+        mlflow.log_artifact(str(TEMPERATURES_PATH))
+        mlflow.log_metrics({f"temperature_{k}": v for k, v in temperatures.items()})
+
+        figure = FIGURES_DIR / "reliability_ds1.png"
+        title = f"Reliability, {CALIBRATION_LABEL}; {bins} confidence bins"
+        reliability_figure(panels, title, figure)
+        mlflow.log_artifact(str(figure))
+    print(table.drop(columns=["evaluation", "mlflow_run_id"]).round(4))
+    print(f"calibrate: MLflow run {run.info.run_id}")
+
+
+def run_power_check(config: Config | None = None) -> None:
+    """H2 power check on DS1 OOF: width of the paired record-bootstrap CI of GBM - CNN macro-F1."""
+    config = config or load_config()
+    ev = config.evaluation
+    temperatures = json.loads(TEMPERATURES_PATH.read_text(encoding="utf-8"))
+    gbm = seed_averaged_predictions(load_oof(config, "gbm_offline"), temperatures["gbm_offline"])
+    cnn = seed_averaged_predictions(load_oof(config, "cnn_offline"), temperatures["cnn_offline"])
+    if not gbm[BEAT_KEYS].equals(cnn[BEAT_KEYS]):
+        raise ValueError("GBM and CNN out-of-fold predictions are not on the same beats")
+
+    names, cm_gbm = group_confusions(gbm["aami_class"], gbm["pred"], gbm["record"])
+    _, cm_cnn = group_confusions(cnn["aami_class"], cnn["pred"], cnn["record"])
+    counts = resample_counts(len(names), ev.bootstrap_resamples, ev.bootstrap_seed)
+    diffs = paired_differences(cm_gbm, cm_cnn, counts, macro_f1)
+    low, high = percentile_interval(diffs, ev.interval_level)
+    wp = high - low
+    h2_width = np.sqrt(2) * wp
+    gbm_f1 = macro_f1(confusion_matrix(gbm["aami_class"], gbm["pred"]))
+    cnn_f1 = macro_f1(confusion_matrix(cnn["aami_class"], cnn["pred"]))
+    result = {
+        "evaluation": "DS1 out-of-fold, seed-averaged T-scaled probabilities, offline models",
+        "n_records": len(names),
+        "n_beats": len(gbm),
+        "gbm_macro_f1": gbm_f1,
+        "cnn_macro_f1": cnn_f1,
+        "difference_gbm_minus_cnn": gbm_f1 - cnn_f1,
+        "ci_low": low,
+        "ci_high": high,
+        "wp": wp,
+        "sqrt2_wp": h2_width,
+        "max_width": ev.h2_max_width,
+        "h2_decision": "judged" if h2_width <= ev.h2_max_width else "descriptive",
+        "n_undefined_resamples": int((~np.isfinite(diffs)).sum()),
+        "bootstrap_resamples": ev.bootstrap_resamples,
+        "bootstrap_seed": ev.bootstrap_seed,
+    }
+    with start_run(config, "h2_power_check") as run:
+        mlflow.log_params({k: v for k, v in result.items() if isinstance(v, str | int)})
+        mlflow.log_metrics({k: v for k, v in result.items() if isinstance(v, float)})
+        table = pd.DataFrame([{**result, "mlflow_run_id": run.info.run_id}])
+        table.to_csv(RESULTS_DIR / "h2_power.csv", index=False, float_format="%.4f")
+        mlflow.log_artifact(str(RESULTS_DIR / "h2_power.csv"))
+    print(pd.Series(result))
+    print(f"h2_power_check: MLflow run {run.info.run_id}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -463,6 +617,8 @@ def main(argv: list[str] | None = None) -> None:
     leaky.add_argument("--model", choices=["gbm"], required=True)
     ablation = stages.add_parser("rr-ablation", help="DS1 CV with no, offline and causal RR")
     ablation.add_argument("--model", choices=["gbm"], required=True)
+    stages.add_parser("calibrate", help="fit temperatures on DS1 OOF logits, ECE, reliability")
+    stages.add_parser("power-check", help="H2 power check on DS1 OOF (offline GBM vs CNN)")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -479,6 +635,10 @@ def main(argv: list[str] | None = None) -> None:
         run_leaky_stage(args.model)
     elif args.stage == "rr-ablation":
         run_rr_ablation(args.model)
+    elif args.stage == "calibrate":
+        run_calibrate()
+    elif args.stage == "power-check":
+        run_power_check()
 
 
 if __name__ == "__main__":

@@ -3,6 +3,8 @@ import json
 from functools import partial
 
 import mlflow
+import numpy as np
+import pandas as pd
 import pytest
 from toy import COLUMNS, CONFIG, toy_features
 
@@ -57,3 +59,74 @@ def test_load_features_refuses_stale_features(tmp_data):
     provenance_path.write_text(json.dumps(stale), encoding="utf-8")
     with pytest.raises(ValueError, match="rerun"):
         cli.load_features(config)
+
+
+def toy_oof(seed, noise):
+    """OOF rows for 6 records x 2 seeds; labels are fixed per beat, logits differ by seed."""
+    rng = np.random.default_rng(seed)
+    labels = np.random.default_rng(99).choice(4, size=(6, 60), p=[0.7, 0.1, 0.15, 0.05])
+    rows = []
+    for training_seed in (0, 1):
+        for r in range(6):
+            y = labels[r]
+            logits = 3 * np.eye(4)[y] + rng.normal(scale=noise, size=(60, 4))
+            part = pd.DataFrame(logits, columns=cli.LOGIT_COLUMNS)
+            part["record"], part["sample"] = f"r{r}", np.arange(60)
+            part["aami_class"] = np.array(["N", "S", "V", "F"])[y]
+            part["seed"] = training_seed
+            rows.append(part)
+    return pd.concat(rows, ignore_index=True)
+
+
+def test_calibrate_and_power_check_write_their_results(tmp_data, monkeypatch):
+    tmp_path, config = tmp_data
+    oof_dir = tmp_path / "processed" / "oof"
+    oof_dir.mkdir(parents=True)
+    for i, (model, pipeline) in enumerate(cli.VARIANTS):
+        oof = toy_oof(i, 1.0 + i)  # same beats for every model, different logits
+        oof.to_parquet(oof_dir / f"{model}_{pipeline}.parquet", index=False)
+    monkeypatch.setattr(cli, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(cli, "TEMPERATURES_PATH", tmp_path / "temperatures.json")
+    monkeypatch.setattr(cli, "FIGURES_DIR", tmp_path / "figures")
+
+    cli.run_calibrate(config)
+    temperatures = json.loads((tmp_path / "temperatures.json").read_text(encoding="utf-8"))
+    assert set(temperatures) == {f"{m}_{p}" for m, p in cli.VARIANTS}
+    calibration = pd.read_csv(tmp_path / "calibration.csv")
+    assert calibration["evaluation"].str.contains("in-sample").all()
+    assert (tmp_path / "figures" / "reliability_ds1.png").exists()
+
+    cli.run_power_check(config)
+    power = pd.read_csv(tmp_path / "h2_power.csv").iloc[0]
+    assert power["ci_low"] <= power["difference_gbm_minus_cnn"] <= power["ci_high"]
+    assert power["sqrt2_wp"] == pytest.approx(np.sqrt(2) * power["wp"], abs=1e-3)
+    assert power["h2_decision"] in ("judged", "descriptive")
+
+
+def test_cnn_cv_run_pairs_windows_with_beats_when_q_rows_are_present(tmp_data):
+    tmp_path, config = tmp_data
+    cnn = config.cnn.model_copy(update={"device": "cpu", "max_epochs": 2, "patience": 2})
+    config = config.model_copy(update={"cnn": cnn})
+    features = toy_features().assign(split="DS1")  # Q rows in every record
+    for column in ("causal_rr_prev", "causal_rr_prev_local", "causal_rr_prev_rec"):
+        features[column] = np.random.default_rng(0).normal(size=len(features))
+    path, provenance_path = cli.features_paths(config)
+    path.parent.mkdir(parents=True)
+    features.to_parquet(path, index=False)
+    windows = np.random.default_rng(1).normal(size=(len(features), 262)).astype(np.float32)
+    np.save(cli.windows_path(config, "causal"), windows)
+    provenance = {
+        **cli.feature_provenance(config),
+        "n_beats": len(features),
+        "windows_causal_sha256": cli.sha256_of(cli.windows_path(config, "causal")),
+    }
+    provenance_path.write_text(json.dumps(provenance), encoding="utf-8")
+
+    pooled = cli.cnn_cv_run(
+        config, features, "causal", "smoke_cnn", {"evaluation": "x"}, "cnn_smoke", None
+    )
+    assert pooled.loc["0", "n_beats"] == (features["aami_class"] != "Q").sum()
+
+    np.save(cli.windows_path(config, "causal"), windows[::-1])  # same shape, different file
+    with pytest.raises(ValueError, match="rerun"):
+        cli.load_windows(config, features, "causal")

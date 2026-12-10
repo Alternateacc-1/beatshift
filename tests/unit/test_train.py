@@ -166,9 +166,11 @@ def test_checkpoint_round_trip_gives_the_same_logits(tmp_path):
     model, best_epoch, _ = train_cnn(data, data, CPU_CNN, SIG, seed=0)
     mean, sd = fit_rr_scaler(rr)
     path = tmp_path / "fold0_seed0.pt"
-    save_checkpoint(path, model, ["a", "b", "c"], mean, sd, best_epoch)
+    about = {"pipeline": "causal", "fold": 0, "seed": 0}
+    save_checkpoint(path, model, ["a", "b", "c"], mean, sd, best_epoch, about)
     loaded, checkpoint = load_checkpoint(path)
     assert checkpoint["rr_columns"] == ["a", "b", "c"]
+    assert checkpoint["provenance"] == about
     assert checkpoint["best_epoch"] == best_epoch
     np.testing.assert_array_equal(
         predict_logits(model, data, MARGIN), predict_logits(loaded, data, MARGIN)
@@ -187,3 +189,11 @@ def test_cnn_goes_through_the_same_cross_validation(tmp_path):
     assert {"best_epoch", "stop_macro_f1"} <= set(oof.columns)
     assert all(model_file(tmp_path, k, 0, ".pt").exists() for k in range(5))
     assert isinstance(oof, pd.DataFrame)
+
+
+def test_cnn_fit_predict_needs_one_window_per_scored_beat():
+    features = toy_features()
+    features["rr_a"] = 0.0
+    data = scored_beats(features)
+    with pytest.raises(ValueError):
+        cnn_fit_predict(data, toy_windows(data)[:-1], ["rr_a"], CPU_CONFIG)

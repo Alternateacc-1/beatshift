@@ -418,6 +418,7 @@ dev = [
 ]
 train = [
     { name = "lightgbm" },
+    { name = "matplotlib" },
     { name = "mlflow" },
     { name = "scikit-learn" },
     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
@@ -444,6 +445,7 @@ dev = [
 ]
 train = [
     { name = "lightgbm", specifier = ">=4.7.0" },
+    { name = "matplotlib", specifier = ">=3.10" },
     { name = "mlflow", specifier = ">=3.18.1" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = "==2.14.1" },

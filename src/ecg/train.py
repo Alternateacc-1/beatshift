@@ -170,9 +170,19 @@ def train_cnn(
 
 
 def save_checkpoint(
-    path: Path, model: BeatCNN, rr_columns: list[str], rr_mean, rr_sd, best_epoch: int
+    path: Path,
+    model: BeatCNN,
+    rr_columns: list[str],
+    rr_mean,
+    rr_sd,
+    best_epoch: int,
+    provenance: dict | None = None,
 ) -> None:
-    """Save the weights with everything needed to use them again (RR scaler, inputs)."""
+    """Save the weights with everything needed to use them again (RR scaler, inputs).
+
+    provenance says what the model was trained on (pipeline, feature settings, fold, seed),
+    so a later evaluation can refuse a model built from different settings.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
@@ -182,6 +192,7 @@ def save_checkpoint(
             "rr_sd": rr_sd.tolist(),
             "dropout": model.head[0].p,
             "best_epoch": best_epoch,
+            "provenance": provenance or {},
         },
         path,
     )
@@ -201,6 +212,7 @@ def cnn_fit_predict(
     rr_columns: list[str],
     config: Config,
     model_dir: Path | None = None,
+    provenance: dict | None = None,
 ) -> FitPredict:
     """Fit/predict function for the CNN, for ecg.cv.cross_validate.
 
@@ -209,6 +221,8 @@ def cnn_fit_predict(
     """
     cnn, sig = config.cnn, config.signal
     check_environment(cnn.device)
+    if len(windows) != len(data):
+        raise ValueError("need one window per scored beat")
     rr_all = data[rr_columns].to_numpy(dtype=np.float64)
     y_all = encode(data["aami_class"])
 
@@ -222,7 +236,8 @@ def cnn_fit_predict(
         logits = predict_logits(model, part(is_scored), sig.shift_margin)
         if model_dir is not None:
             path = model_file(model_dir, fold, seed, ".pt")
-            save_checkpoint(path, model, rr_columns, rr_mean, rr_sd, best_epoch)
+            about = {**(provenance or {}), "fold": fold, "seed": seed}
+            save_checkpoint(path, model, rr_columns, rr_mean, rr_sd, best_epoch, about)
         extra = {"best_epoch": best_epoch, "stop_macro_f1": best_score}
         return logits, softmax(logits, axis=1), extra
 

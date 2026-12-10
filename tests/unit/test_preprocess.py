@@ -245,3 +245,10 @@ def test_check_settled_refuses_a_range_starting_before_the_settle_sample():
     check_settled(np.array([1800, 2000]), 1800, "window")
     with pytest.raises(ValueError):
         check_settled(np.array([1799, 2000]), 1800, "window")
+
+
+def test_windows_refuse_a_zero_or_missing_scale():
+    filtered = np.random.default_rng(5).normal(size=2000)
+    for bad in (0.0, np.nan, np.array([1.0, 0.0])):
+        with pytest.raises(ValueError):
+            beat_windows(filtered, np.array([500, 1000]), CFG, scale=bad)

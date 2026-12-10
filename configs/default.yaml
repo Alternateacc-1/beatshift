@@ -25,7 +25,8 @@ causal:
   rr_local_beats: 10     # local RR = mean of this many previous RR intervals
   scale_window_s: 10.0   # amplitude scale = MAD of the previous 10 s of filtered signal
   filter_settle_s: 5.0   # the forward filter's start-up transient; signal before this is never used
-  min_history_s: 2.0     # settled signal needed before a beat, so beats before 7 s are skipped
+  min_history_s: 2.0     # settled signal before a beat's annotation: beats before 7 s are skipped
+                         # (snapping can move a peak 17 samples earlier, so at least 1.95 s)
 
 cv:
   n_folds: 5
@@ -61,3 +62,10 @@ cnn:
   wander_hz_range: [0.1, 0.5]   # baseline sinusoid frequency
   wander_max_fraction: 0.1      # sinusoid amplitude U(0, this) x the window's peak-to-peak
   # random shift of up to signal.shift_margin samples either way
+
+evaluation:
+  ece_bins: 15               # equal-width confidence bins for ECE and the reliability diagram
+  bootstrap_resamples: 10000
+  bootstrap_seed: 0
+  interval_level: 0.95
+  h2_max_width: 0.10         # pre-registered: H2 is judged only if sqrt(2) * Wp <= this

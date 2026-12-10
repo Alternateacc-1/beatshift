@@ -255,15 +255,22 @@ def record_features(
 
     keep = edge_drop_reasons(samples, len(rec.signal), sig, config.causal) == "kept"
     kept = beats.loc[keep, ID_COLUMNS].reset_index(drop=True)
-    parts = [kept, rr_offline[keep].reset_index(drop=True), rr_causal[keep].reset_index(drop=True)]
-    windows = {}
+    snaps, morphs, windows = {}, [], {}
     for pipeline in ("offline", "causal"):
         wide, peaks, on_boundary = pipeline_windows(rec.signal, samples[keep], config, pipeline)
         prefix = "" if pipeline == "offline" else "causal_"
-        kept[f"{prefix}snap_shift"] = peaks - samples[keep]
-        kept[f"{prefix}snap_on_boundary"] = on_boundary
+        snaps[f"{prefix}snap_shift"] = peaks - samples[keep]
+        snaps[f"{prefix}snap_on_boundary"] = on_boundary
         central = central_crop(wide, sig.shift_margin)
-        morph = morphology_features(central, sig, config.morphology, pipeline)
-        parts.append(morph.add_prefix(prefix))
+        morphs.append(
+            morphology_features(central, sig, config.morphology, pipeline).add_prefix(prefix)
+        )
         windows[pipeline] = wide.astype(np.float32)
+    parts = [
+        kept,
+        pd.DataFrame(snaps)[SNAP_COLUMNS],
+        rr_offline[keep].reset_index(drop=True),
+        rr_causal[keep].reset_index(drop=True),
+        *morphs,
+    ]
     return pd.concat(parts, axis=1), windows

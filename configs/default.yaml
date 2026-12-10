@@ -20,4 +20,5 @@ causal:
 
 cv:
   n_folds: 5
-  seeds: [0, 1, 2]
+  fold_seed: 0           # seed for the search that assigns DS1 records to folds
+  seeds: [0, 1, 2]       # training seeds

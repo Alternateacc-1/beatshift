@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "configs" / "default.yaml"
+RESULTS_DIR = REPO_ROOT / "results"
 
 
 class _Section(BaseModel):
@@ -45,6 +46,7 @@ class CausalConfig(_Section):
 
 class CVConfig(_Section):
     n_folds: int = Field(ge=2)
+    fold_seed: int
     seeds: list[int]
 
 

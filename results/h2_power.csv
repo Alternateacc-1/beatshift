@@ -1,0 +1,2 @@
+evaluation,n_records,n_beats,gbm_macro_f1,cnn_macro_f1,difference_gbm_minus_cnn,ci_low,ci_high,wp,sqrt2_wp,max_width,h2_decision,n_undefined_resamples,bootstrap_resamples,bootstrap_seed,mlflow_run_id
+"DS1 out-of-fold, seed-averaged T-scaled probabilities, offline models",22,50789,0.5062,0.4806,0.0256,-0.0132,0.0634,0.0765,0.1082,0.1000,descriptive,0,10000,0,06eafebe9d5d46749a48d4b26a9b3c61

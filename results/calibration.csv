@@ -1,0 +1,5 @@
+model,pipeline,evaluation,n_predictions,temperature,nll_before,nll_after,ece_before,ece_after,mlflow_run_id
+gbm,offline,"DS1 out-of-fold, in-sample (T fitted on these same predictions)",152367,1.5342,0.2382,0.2054,0.0270,0.0212,c2b8c47fab7149238df342ca53348a61
+gbm,causal,"DS1 out-of-fold, in-sample (T fitted on these same predictions)",152367,1.2632,0.2671,0.2555,0.0113,0.0334,c2b8c47fab7149238df342ca53348a61
+cnn,offline,"DS1 out-of-fold, in-sample (T fitted on these same predictions)",152367,1.0127,0.2817,0.2817,0.0185,0.0202,c2b8c47fab7149238df342ca53348a61
+cnn,causal,"DS1 out-of-fold, in-sample (T fitted on these same predictions)",152367,1.0129,0.3083,0.3082,0.0296,0.0305,c2b8c47fab7149238df342ca53348a61

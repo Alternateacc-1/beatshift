@@ -1,0 +1,18 @@
+row,evaluation,model,pipeline,augment,n_params,mlflow_run_id,N_se,N_ppv,N_f1,S_se,S_ppv,S_f1,V_se,V_ppv,V_f1
+seed0_fold0,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9219,0.9840,0.9519,0.0556,0.0176,0.0268,0.7605,0.5851,0.6614
+seed0_fold1,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9597,0.9597,0.9597,0.0292,1.0000,0.0568,0.2939,0.2152,0.2485
+seed0_fold2,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9879,0.9470,0.9670,0.6718,0.5057,0.5770,0.9562,0.9194,0.9374
+seed0_fold3,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9551,0.9975,0.9758,0.0992,0.1646,0.1238,0.9831,0.3700,0.5377
+seed0_fold4,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9994,0.9597,0.9791,0.1354,0.0677,0.0903,0.3312,0.9861,0.4958
+seed1_fold0,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9392,0.9904,0.9641,0.0635,0.0120,0.0202,0.7821,0.7584,0.7700
+seed1_fold1,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9941,0.9671,0.9804,0.0877,0.2381,0.1282,0.4265,0.6808,0.5245
+seed1_fold2,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9919,0.9448,0.9678,0.6641,0.6042,0.6327,0.9676,0.9434,0.9553
+seed1_fold3,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.8756,0.9985,0.9330,0.0611,0.0930,0.0737,0.9831,0.1782,0.3017
+seed1_fold4,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9995,0.9676,0.9833,0.3073,0.3164,0.3118,0.7603,0.9951,0.8620
+seed2_fold0,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.8973,0.9949,0.9436,0.0317,0.0213,0.0255,0.9461,0.4346,0.5956
+seed2_fold1,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9655,0.9634,0.9645,0.0175,0.3000,0.0331,0.3367,0.2574,0.2918
+seed2_fold2,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9938,0.9314,0.9616,0.5496,0.9863,0.7059,0.9133,0.9302,0.9217
+seed2_fold3,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9400,0.9960,0.9672,0.0382,0.1389,0.0599,0.9237,0.3201,0.4755
+seed2_fold4,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9996,0.9594,0.9791,0.1146,0.4444,0.1822,0.9468,0.9912,0.9685
+mean,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.9614,0.9708,0.9652,0.1951,0.3273,0.2032,0.7541,0.6377,0.6365
+sd,"DS1 5-fold grouped CV, pooled out-of-fold",cnn,causal,True,28516,27123854b3fc4f50bb01f2391d11aacf,0.0398,0.0216,0.0141,0.2362,0.3264,0.2387,0.2662,0.3162,0.2541

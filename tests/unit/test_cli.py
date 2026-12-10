@@ -22,13 +22,15 @@ def tmp_data(tmp_path, monkeypatch):
         update={"data": CONFIG.data.model_copy(update={"manifest_hash": digest})}
     )
     monkeypatch.setattr(cli, "start_run", partial(tracking.start_run, store_dir=tmp_path))
-    monkeypatch.setattr(cli, "feature_columns", lambda rr_set, morph: COLUMNS)
+    monkeypatch.setattr(cli, "feature_columns", lambda *args: COLUMNS)
     return tmp_path, config
 
 
 def test_gbm_cv_run_logs_scores_and_writes_oof(tmp_data):
     tmp_path, config = tmp_data
-    pooled = cli.gbm_cv_run(config, toy_features(), "offline", "smoke", {"evaluation": "x"}, None)
+    pooled = cli.gbm_cv_run(
+        config, toy_features(), "offline", "offline", "smoke", {"evaluation": "x"}, "gbm_smoke"
+    )
 
     run_id = pooled["mlflow_run_id"].iloc[0]
     run = mlflow.get_run(run_id)
@@ -36,7 +38,7 @@ def test_gbm_cv_run_logs_scores_and_writes_oof(tmp_data):
     assert run.data.params["feature_settings_hash"] == feature_settings_hash(config)
     assert run.data.metrics["macro_f1_mean"] == pytest.approx(pooled.loc["mean", "macro_f1"])
     assert "evaluation_mean" not in run.data.metrics  # label columns are never logged
-    assert (tmp_path / "processed" / "oof" / "gbm_offline.parquet").exists()
+    assert (tmp_path / "processed" / "oof" / "gbm_smoke.parquet").exists()
     assert list(pooled.columns[:3]) == ["evaluation", "n_features", "mlflow_run_id"]
 
 

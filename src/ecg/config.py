@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "configs" / "default.yaml"
 RESULTS_DIR = REPO_ROOT / "results"
+MODELS_DIR = REPO_ROOT / "models"  # git-ignored; pinned by SHA-256 at the freeze
 
 
 class _Section(BaseModel):
@@ -77,6 +78,21 @@ class LeakyConfig(_Section):
     stop_fraction: float = Field(gt=0, lt=1)
 
 
+class CNNConfig(_Section):
+    device: str = Field(pattern=r"^(cuda|cpu)$")
+    learning_rate: float = Field(gt=0)
+    weight_decay: float = Field(ge=0)
+    batch_size: int = Field(gt=0)
+    max_epochs: int = Field(gt=0)
+    patience: int = Field(gt=0)
+    dropout: float = Field(ge=0, lt=1)
+    augment: bool
+    amplitude_range: tuple[float, float]
+    snr_db_range: tuple[float, float]
+    wander_hz_range: tuple[float, float]
+    wander_max_fraction: float = Field(ge=0)
+
+
 class Config(_Section):
     data: DataConfig
     signal: SignalConfig
@@ -85,6 +101,7 @@ class Config(_Section):
     cv: CVConfig
     gbm: GBMConfig
     leaky: LeakyConfig
+    cnn: CNNConfig
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:

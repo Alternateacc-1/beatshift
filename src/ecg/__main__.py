@@ -4,18 +4,19 @@ import argparse
 import json
 import math
 from numbers import Real
+from pathlib import Path
 
 import mlflow
 import numpy as np
 import pandas as pd
 
-from ecg.config import RESULTS_DIR, Config, load_config, resolve_data_dir
-from ecg.cv import check_oof_complete, headline, run_seeds
+from ecg.config import MODELS_DIR, RESULTS_DIR, Config, load_config, resolve_data_dir
+from ecg.cv import check_oof_complete, gbm_fit_predict, headline, run_seeds
 from ecg.data.beats import assign_folds, class_counts, per_record_counts, record_beats
 from ecg.data.download import VERSIONS, download_database, update_manifest
 from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, parse_incart_patients, split_of, subject_of
-from ecg.features import feature_columns, feature_settings_hash, record_features
+from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record_features
 from ecg.leaky import LABEL as LEAKY_LABEL
 from ecg.leaky import run_leaky
 from ecg.preprocess import (
@@ -224,63 +225,169 @@ def save_table(table: pd.DataFrame, name: str) -> None:
     mlflow.log_artifact(str(path))
 
 
-def gbm_cv_run(
+def cv_run(
     config: Config,
     features: pd.DataFrame,
-    rr_set: str,
+    make_fit_predict,
     run_name: str,
+    params: dict,
     labels: dict,
-    results_name: str | None,
+    oof_name: str,
+    results_name: str | None = None,
 ) -> pd.DataFrame:
-    """Grouped CV of the GBM with one RR set, in one MLflow run; returns the pooled table.
+    """Grouped CV of one model in one MLflow run; returns the pooled table.
 
-    If results_name is given, the pooled and per-fold tables are written to results/.
+    Saves the OOF predictions; if results_name is given, also writes the pooled and
+    per-fold tables to results/.
     """
-    columns = feature_columns(rr_set, config.morphology)
     with start_run(config, run_name) as run:
         mlflow.log_params(
-            {
-                "model": "gbm",
-                "rr_set": rr_set,
-                "feature_settings_hash": feature_settings_hash(config),
-                "n_features": len(columns),
-                "seeds": config.cv.seeds,
-                **{f"gbm_{k}": v for k, v in config.gbm.model_dump().items()},
-            }
+            {"feature_settings_hash": feature_settings_hash(config), "seeds": config.cv.seeds}
         )
-        oof, pooled, folds = run_seeds(features, columns, config)
+        mlflow.log_params(params)
+        oof, pooled, folds = run_seeds(features, config, make_fit_predict)
         check_oof_complete(oof, features, len(config.cv.seeds))
         log_mean_and_sd(pooled)
-        mlflow.log_metric("best_iteration_median", float(oof["best_iteration"].median()))
+        for column in ("best_iteration", "best_epoch"):
+            if column in oof:
+                mlflow.log_metric(f"{column}_median", float(oof[column].median()))
 
         oof_dir = resolve_data_dir(config) / "processed" / "oof"
         oof_dir.mkdir(parents=True, exist_ok=True)
-        oof_path = oof_dir / f"gbm_{rr_set}.parquet"
+        oof_path = oof_dir / f"{oof_name}.parquet"
         oof.to_parquet(oof_path, index=False)
         mlflow.log_artifact(str(oof_path))
 
-        labels = {**labels, "n_features": len(columns), "mlflow_run_id": run.info.run_id}
+        labels = {**labels, "mlflow_run_id": run.info.run_id}
         pooled = labelled(pooled, labels)
         if results_name:
             save_table(pooled, f"{results_name}.csv")
             save_table(labelled(folds, labels), f"{results_name}_folds.csv")
-    print(f"{run_name}: {len(columns)} features, MLflow run {run.info.run_id}")
+    print(f"{run_name}: MLflow run {run.info.run_id}")
     print(headline(pooled))
     return pooled
 
 
-def run_cv(model: str) -> None:
-    """DS1 grouped CV for the headline GBM (offline RR set)."""
-    config = load_config()
-    labels = {
-        "evaluation": "DS1 5-fold grouped CV, pooled out-of-fold",
-        "model": model,
-        "rr_features": "offline",
+def model_dir_param(model_dir: Path | None) -> dict:
+    """The fold-model folder as an MLflow parameter (relative to the repo)."""
+    if model_dir is None:
+        return {}
+    return {"model_dir": model_dir.relative_to(MODELS_DIR.parent).as_posix()}
+
+
+def gbm_cv_run(
+    config: Config,
+    features: pd.DataFrame,
+    rr_set: str,
+    pipeline: str,
+    run_name: str,
+    labels: dict,
+    oof_name: str,
+    results_name: str | None = None,
+    model_dir: Path | None = None,
+) -> pd.DataFrame:
+    """Grouped CV of the GBM on one RR set plus one pipeline's morphology."""
+    columns = feature_columns(rr_set, config.morphology, pipeline)
+    params = {
+        "model": "gbm",
+        "rr_set": rr_set,
+        "morphology_pipeline": pipeline,
+        "n_features": len(columns),
+        **{f"gbm_{k}": v for k, v in config.gbm.model_dump().items()},
+        **model_dir_param(model_dir),
     }
-    pooled = gbm_cv_run(config, load_features(config), "offline", "cv_gbm", labels, "cv_gbm")
-    print(
-        pooled.loc[["mean", "sd"], ["macro_f1", "macro_f1_nsv", "S_se", "S_ppv", "V_se", "V_ppv"]]
+
+    def make_fit_predict(data):
+        return gbm_fit_predict(data, columns, config, model_dir)
+
+    labels = {**labels, "n_features": len(columns)}
+    return cv_run(
+        config, features, make_fit_predict, run_name, params, labels, oof_name, results_name
     )
+
+
+def cnn_cv_run(
+    config: Config,
+    features: pd.DataFrame,
+    pipeline: str,
+    run_name: str,
+    labels: dict,
+    oof_name: str,
+    results_name: str,
+    model_dir: Path | None = None,
+) -> pd.DataFrame:
+    """Grouped CV of the CNN on one pipeline's windows and RR features."""
+    # torch is imported here so the data and GBM stages start without it.
+    from ecg.models.cnn import BeatCNN, parameter_count
+    from ecg.train import cnn_fit_predict
+
+    rr_columns = RR_SETS[pipeline]
+    windows = load_windows(config, features, pipeline)
+    scored_windows = windows[(features["aami_class"] != "Q").to_numpy()]
+    n_params = parameter_count(BeatCNN(len(rr_columns), config.cnn.dropout))
+    params = {
+        "model": "cnn",
+        "pipeline": pipeline,
+        "n_params": n_params,
+        **{f"cnn_{k}": v for k, v in config.cnn.model_dump().items()},
+        **model_dir_param(model_dir),
+    }
+
+    def make_fit_predict(data):
+        return cnn_fit_predict(data, scored_windows, rr_columns, config, model_dir)
+
+    labels = {**labels, "n_params": n_params}
+    return cv_run(
+        config, features, make_fit_predict, run_name, params, labels, oof_name, results_name
+    )
+
+
+CV_LABEL = "DS1 5-fold grouped CV, pooled out-of-fold"
+SUMMARY_COLUMNS = ["macro_f1", "macro_f1_nsv", "S_se", "S_ppv", "V_se", "V_ppv"]
+
+
+def run_cv(model: str, pipeline: str, augment: bool = True) -> None:
+    """DS1 grouped CV for one model and pipeline; saves the OOF predictions and fold models.
+
+    --no-augment (CNN only) is the augmentation ablation: its fold models are not saved.
+    """
+    config = load_config()
+    name = f"{model}_{pipeline}"
+    labels = {"evaluation": CV_LABEL, "model": model, "pipeline": pipeline}
+    features = load_features(config)
+    if model == "gbm":
+        if not augment:
+            raise ValueError("--no-augment applies to the CNN only")
+        pooled = gbm_cv_run(
+            config,
+            features,
+            rr_set=pipeline,
+            pipeline=pipeline,
+            run_name=f"cv_{name}",
+            labels=labels,
+            oof_name=name,
+            results_name=f"cv_{name}",
+            model_dir=MODELS_DIR / "cv" / name,
+        )
+    else:
+        model_dir = MODELS_DIR / "cv" / name
+        if not augment:
+            config = config.model_copy(
+                update={"cnn": config.cnn.model_copy(update={"augment": False})}
+            )
+            name, model_dir = f"{name}_noaug", None
+        labels["augment"] = config.cnn.augment
+        pooled = cnn_cv_run(
+            config,
+            features,
+            pipeline,
+            run_name=f"cv_{name}",
+            labels=labels,
+            oof_name=name,
+            results_name=f"cv_{name}",
+            model_dir=model_dir,
+        )
+    print(pooled.loc[["mean", "sd"], SUMMARY_COLUMNS])
 
 
 def run_leaky_stage(model: str) -> None:
@@ -324,7 +431,9 @@ def run_rr_ablation(model: str) -> None:
     tables = []
     for rr_set in ("none", "offline", "causal"):
         labels = {"evaluation": ABLATION_LABEL, "model": model, "rr_features": rr_set}
-        tables.append(gbm_cv_run(config, features, rr_set, f"rr_ablation_{rr_set}", labels, None))
+        run_name = f"rr_ablation_{rr_set}"
+        oof_name = f"gbm_rr_{rr_set}"
+        tables.append(gbm_cv_run(config, features, rr_set, "offline", run_name, labels, oof_name))
     table = pd.concat(tables)
     with start_run(config, "rr_ablation_summary"):
         run_ids = table.loc["mean"].set_index("rr_features")["mlflow_run_id"]
@@ -345,7 +454,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     stages.add_parser("features", help="build RR and morphology features for DS1")
     cv = stages.add_parser("cv", help="DS1 5-fold grouped cross-validation")
-    cv.add_argument("--model", choices=["gbm"], required=True)
+    cv.add_argument("--model", choices=["gbm", "cnn"], required=True)
+    cv.add_argument("--pipeline", choices=PIPELINES, required=True)
+    cv.add_argument(
+        "--no-augment", action="store_true", help="CNN augmentation ablation (offline, DS1)"
+    )
     leaky = stages.add_parser("leaky", help="deliberately wrong random beat split of DS1")
     leaky.add_argument("--model", choices=["gbm"], required=True)
     ablation = stages.add_parser("rr-ablation", help="DS1 CV with no, offline and causal RR")
@@ -361,7 +474,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.stage == "features":
         run_features()
     elif args.stage == "cv":
-        run_cv(args.model)
+        run_cv(args.model, args.pipeline, augment=not args.no_augment)
     elif args.stage == "leaky":
         run_leaky_stage(args.model)
     elif args.stage == "rr-ablation":

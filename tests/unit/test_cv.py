@@ -1,3 +1,4 @@
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,9 +9,15 @@ from ecg.cv import (
     check_oof_complete,
     cross_validate,
     fold_roles,
+    gbm_fit_predict,
     per_fold_scores,
     pooled_scores,
 )
+
+
+def gbm_cv(features, seed, model_dir=None):
+    fit_predict = gbm_fit_predict(cv.scored_beats(features), COLUMNS, CONFIG, model_dir)
+    return cross_validate(features, CONFIG, seed, fit_predict)
 
 
 def test_fold_roles_rotate_and_never_overlap():
@@ -23,7 +30,7 @@ def test_fold_roles_rotate_and_never_overlap():
 
 def test_oof_covers_every_non_q_beat_once_per_seed():
     features = toy_features()
-    oof = pd.concat([cross_validate(features, COLUMNS, CONFIG, seed) for seed in (0, 1)])
+    oof = pd.concat([gbm_cv(features, seed) for seed in (0, 1)])
     assert "Q" not in set(oof["aami_class"])
     check_oof_complete(oof, features, n_seeds=2)
     np.testing.assert_allclose(oof[cv.PROB_COLUMNS].sum(axis=1), 1.0)
@@ -39,7 +46,7 @@ def test_each_model_sees_only_its_own_folds(monkeypatch):
         return real_train(X_train, y_train, X_stop, y_stop, cfg, seed)
 
     monkeypatch.setattr(cv, "train_gbm", recording_train)
-    cross_validate(features, COLUMNS, CONFIG, seed=0)
+    gbm_cv(features, seed=0)
 
     data = cv.scored_beats(features)
     for k, (X_train, y_train, X_stop, y_stop) in enumerate(calls):
@@ -59,12 +66,12 @@ def test_unassigned_fold_raises():
     features = toy_features()
     features.loc[0, "fold"] = -1
     with pytest.raises(ValueError):
-        cross_validate(features, COLUMNS, CONFIG, seed=0)
+        gbm_cv(features, seed=0)
 
 
 def test_pooled_and_per_fold_tables():
     features = toy_features()
-    oof = pd.concat([cross_validate(features, COLUMNS, CONFIG, seed) for seed in (0, 1)])
+    oof = pd.concat([gbm_cv(features, seed) for seed in (0, 1)])
     pooled = pooled_scores(oof)
     assert pooled.index.tolist() == ["0", "1", "mean", "sd"]
     assert pooled.loc["mean", "macro_f1"] == pytest.approx(
@@ -77,6 +84,17 @@ def test_pooled_and_per_fold_tables():
 
 def test_check_oof_complete_catches_a_duplicate():
     features = toy_features()
-    oof = cross_validate(features, COLUMNS, CONFIG, seed=0)
+    oof = gbm_cv(features, seed=0)
     with pytest.raises(ValueError):
         check_oof_complete(pd.concat([oof, oof.iloc[:1]]), features, n_seeds=1)
+
+
+def test_fold_models_are_saved_and_reproduce_the_oof_logits(tmp_path):
+    features = toy_features()
+    oof = gbm_cv(features, seed=0, model_dir=tmp_path)
+    data = cv.scored_beats(features)
+    for k in range(5):
+        booster = lgb.Booster(model_file=cv.model_file(tmp_path, k, 0, ".txt"))
+        scored = data[data["fold"] == k]
+        logits = booster.predict(scored[COLUMNS], raw_score=True)
+        np.testing.assert_array_equal(logits, oof.loc[oof["fold"] == k, cv.LOGIT_COLUMNS])

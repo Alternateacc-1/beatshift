@@ -46,3 +46,18 @@ gbm:
 leaky:
   test_fraction: 0.2       # random beat-level test split (deliberately wrong evaluation)
   stop_fraction: 0.1       # early-stopping share of the remaining training beats
+
+cnn:
+  device: cuda             # training stops with an error if CUDA is missing (no silent CPU fallback)
+  learning_rate: 0.001     # AdamW
+  weight_decay: 0.0001
+  batch_size: 256
+  max_epochs: 40           # cosine schedule over this many epochs
+  patience: 6              # stop after this many epochs without a better stop-fold macro-F1
+  dropout: 0.3
+  augment: true            # training only; evaluation always sees the central window
+  amplitude_range: [0.8, 1.2]   # window multiplied by U(low, high)
+  snr_db_range: [20.0, 30.0]    # Gaussian noise at this signal-to-noise ratio
+  wander_hz_range: [0.1, 0.5]   # baseline sinusoid frequency
+  wander_max_fraction: 0.1      # sinusoid amplitude U(0, this) x the window's peak-to-peak
+  # random shift of up to signal.shift_margin samples either way

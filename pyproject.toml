@@ -67,4 +67,5 @@ select = ["E", "F", "I", "B", "UP"]
 testpaths = ["tests"]
 markers = [
     "data: needs the downloaded PhysioNet data under data/raw (skipped in CI)",
+    "gpu: needs a CUDA GPU (skipped when CUDA is unavailable)",
 ]

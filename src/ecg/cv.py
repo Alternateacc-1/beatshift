@@ -3,7 +3,13 @@
 When fold k is scored, fold (k+1) mod 5 is used only for early stopping and the other
 three folds train the model. Class weights come from those three folds only. Q beats
 are dropped before training, early stopping and scoring.
+
+The model is plugged in as a fit/predict function, so the GBM and the CNN go through
+exactly the same folds, bookkeeping and scoring.
 """
+
+from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,9 +17,10 @@ import pandas as pd
 from ecg.config import Config
 from ecg.data.labels import SCORED_CLASSES
 from ecg.metrics import score_predictions
-from ecg.models.gbm import CLASS_NAMES, encode, predict_proba, train_gbm
+from ecg.models.gbm import CLASS_NAMES, encode, predict_logits, predict_proba, train_gbm
 
 PROB_COLUMNS = [f"prob_{c}" for c in SCORED_CLASSES]
+LOGIT_COLUMNS = [f"logit_{c}" for c in SCORED_CLASSES]
 HEADLINE = ["macro_f1", "macro_f1_nsv", "balanced_accuracy", "mcc", "accuracy"]
 PER_CLASS = [f"{c}_{m}" for c in SCORED_CLASSES for m in ("se", "ppv", "f1", "fpr")]
 FOLD_COLUMNS = [f"{c}_{m}" for c in ("N", "S", "V") for m in ("se", "ppv", "f1")]
@@ -31,15 +38,45 @@ def scored_beats(features: pd.DataFrame) -> pd.DataFrame:
     return features[features["aami_class"] != "Q"].reset_index(drop=True)
 
 
+def model_file(model_dir: Path, fold: int, seed: int, suffix: str) -> Path:
+    """Where the model that scores `fold` for `seed` is saved."""
+    return model_dir / f"fold{fold}_seed{seed}{suffix}"
+
+
+# (is_train, is_stop, is_scored, fold, seed) -> logits, probabilities and extra columns
+# for the scored beats. The masks are over the scored (non-Q) beats.
+FitPredict = Callable[
+    [np.ndarray, np.ndarray, np.ndarray, int, int], tuple[np.ndarray, np.ndarray, dict]
+]
+
+
+def gbm_fit_predict(
+    data: pd.DataFrame, columns: list[str], config: Config, model_dir: Path | None = None
+) -> FitPredict:
+    """Fit/predict function for the GBM; saves each fold model (best round) if model_dir is set."""
+    X = data[columns]
+    y = encode(data["aami_class"])
+
+    def fit_predict(is_train, is_stop, is_scored, fold, seed):
+        booster = train_gbm(X[is_train], y[is_train], X[is_stop], y[is_stop], config.gbm, seed)
+        if model_dir is not None:
+            model_dir.mkdir(parents=True, exist_ok=True)
+            path = model_file(model_dir, fold, seed, ".txt")
+            booster.save_model(path, num_iteration=booster.best_iteration)
+        logits = predict_logits(booster, X[is_scored])
+        proba = predict_proba(booster, X[is_scored])
+        return logits, proba, {"best_iteration": booster.best_iteration}
+
+    return fit_predict
+
+
 def cross_validate(
-    features: pd.DataFrame, columns: list[str], config: Config, seed: int
+    features: pd.DataFrame, config: Config, seed: int, fit_predict: FitPredict
 ) -> pd.DataFrame:
     """Out-of-fold predictions for every non-Q DS1 beat, one model per scored fold."""
     data = scored_beats(features)
     if (data["fold"] < 0).any():
         raise ValueError("every beat needs a DS1 fold")
-    y = encode(data["aami_class"])
-    X = data[columns]
 
     parts = []
     for k in range(config.cv.n_folds):
@@ -47,13 +84,14 @@ def cross_validate(
         is_train = data["fold"].isin(train).to_numpy()
         is_stop = (data["fold"] == stop).to_numpy()
         is_scored = (data["fold"] == k).to_numpy()
-        booster = train_gbm(X[is_train], y[is_train], X[is_stop], y[is_stop], config.gbm, seed)
-        proba = predict_proba(booster, X[is_scored])
+        logits, proba, extra = fit_predict(is_train, is_stop, is_scored, k, seed)
         out = data.loc[is_scored, ["record", "sample", "fold", "aami_class"]].copy()
         out[PROB_COLUMNS] = proba
+        out[LOGIT_COLUMNS] = logits
         out["pred"] = CLASS_NAMES[proba.argmax(axis=1)]
         out["seed"] = seed
-        out["best_iteration"] = booster.best_iteration
+        for name, value in extra.items():
+            out[name] = value
         parts.append(out)
     return pd.concat(parts, ignore_index=True)
 
@@ -92,11 +130,17 @@ def per_fold_scores(oof: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_seeds(
-    features: pd.DataFrame, columns: list[str], config: Config
+    features: pd.DataFrame,
+    config: Config,
+    make_fit_predict: Callable[[pd.DataFrame], FitPredict],
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Cross-validate once per training seed; return OOF predictions, pooled and per-fold scores."""
+    """Cross-validate once per training seed; return OOF predictions, pooled and per-fold scores.
+
+    make_fit_predict gets the scored (non-Q) beats and returns the model's fit/predict function.
+    """
+    fit_predict = make_fit_predict(scored_beats(features))
     oof = pd.concat(
-        [cross_validate(features, columns, config, seed) for seed in config.cv.seeds],
+        [cross_validate(features, config, seed, fit_predict) for seed in config.cv.seeds],
         ignore_index=True,
     )
     return oof, pooled_scores(oof), per_fold_scores(oof)

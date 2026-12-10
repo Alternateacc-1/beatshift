@@ -18,14 +18,21 @@ def encode(labels) -> np.ndarray:
         raise ValueError(f"label {err.args[0]!r} cannot be trained on") from None
 
 
-def class_weights(y: np.ndarray) -> np.ndarray:
-    """Per-beat weights proportional to 1/sqrt(class count) in y, scaled to mean 1."""
+def per_class_weights(y: np.ndarray) -> np.ndarray:
+    """One weight per class, proportional to 1/sqrt(class count) in y (0 if absent).
+
+    Scaled so the per-beat weights average 1. Shared by the GBM and the CNN.
+    """
     counts = np.bincount(y, minlength=len(SCORED_CLASSES))
     per_class = np.zeros(len(SCORED_CLASSES))
     present = counts > 0
     per_class[present] = 1.0 / np.sqrt(counts[present])
-    weights = per_class[y]
-    return weights / weights.mean()
+    return per_class / per_class[y].mean()
+
+
+def class_weights(y: np.ndarray) -> np.ndarray:
+    """Per-beat weights proportional to 1/sqrt(class count) in y, scaled to mean 1."""
+    return per_class_weights(y)[y]
 
 
 def fold_macro_f1(preds: np.ndarray, eval_data: lgb.Dataset) -> tuple[str, float, bool]:
@@ -75,3 +82,8 @@ def train_gbm(X_train, y_train, X_stop, y_stop, cfg: GBMConfig, seed: int) -> lg
 def predict_proba(booster: lgb.Booster, X) -> np.ndarray:
     """Class probabilities (N, S, V, F) from the best early-stopping round."""
     return booster.predict(X, num_iteration=booster.best_iteration)
+
+
+def predict_logits(booster: lgb.Booster, X) -> np.ndarray:
+    """Raw class scores from the best round; their softmax is predict_proba (used for T)."""
+    return booster.predict(X, num_iteration=booster.best_iteration, raw_score=True)

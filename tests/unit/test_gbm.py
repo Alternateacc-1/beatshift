@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.special import softmax
 
 import ecg.models.gbm as gbm
 from ecg.config import load_config
@@ -10,6 +11,7 @@ from ecg.models.gbm import (
     encode,
     fold_macro_f1,
     gbm_params,
+    predict_logits,
     predict_proba,
     train_gbm,
 )
@@ -88,3 +90,16 @@ def test_same_seed_same_model_different_seed_different_model():
     assert not np.array_equal(p0, p1)
     assert p0.shape == (400, 4)
     np.testing.assert_allclose(p0.sum(axis=1), 1.0)
+
+
+def test_logits_softmax_to_the_probabilities_and_survive_saving(tmp_path):
+    X, y = toy_data()
+    booster = train_gbm(X[:300], y[:300], X[300:], y[300:], FAST, seed=0)
+    logits = predict_logits(booster, X)
+    assert logits.shape == (400, 4)
+    np.testing.assert_allclose(softmax(logits, axis=1), predict_proba(booster, X), rtol=1e-12)
+
+    path = tmp_path / "model.txt"
+    booster.save_model(path, num_iteration=booster.best_iteration)
+    loaded = gbm.lgb.Booster(model_file=path)
+    np.testing.assert_array_equal(loaded.predict(X, raw_score=True), logits)

@@ -1,0 +1,275 @@
+# Pre-registration
+
+**Status: FROZEN (2026-12-10).** Committed on its own before any DS2 or INCART prediction or metric was computed. This file is not edited after that commit. Deviations go in the "Deviations" section at the bottom, with the reason.
+
+## Question
+How much of the inter-patient performance gap in single-lead heartbeat classification is due to deployment constraints (causal processing) and to patient or hospital shift, and how cheaply can it be closed?
+
+## Data and protocol
+- Training and model selection: MIT-BIH DS1 (22 records), 5-fold cross-validation grouped by record. Fold file: `results/folds.json`. When fold k is scored, fold (k+1) mod 5 is used for early stopping and the other three folds train, so no reported DS1 number comes from a fold that was also used to stop training.
+- Internal test (primary): the standard MIT-BIH DS2, 22 records. Record 202 comes from the same subject as training record 201, so DS2 has 21 subjects not seen in training plus one that was.
+- Co-reported internal test: DS2 without 202 (21 records, no subject overlap with DS1). It appears next to DS2 in the README main table, with its own interval.
+- External test: INCART, lead II, resampled to 360 Hz, 75 records from 32 patients.
+- Classes: N, S, V, F (AAMI EC57). Q is reported but excluded from all scores below.
+- Beat set: the first and last beat of each record, beats whose (training-widened) window could cross the record edge, and beats annotated in the first 7 s of a record are dropped, by a label-free rule applied identically to both pipelines and every database. The 7 s are the forward filter's 5 s start-up transient (measured on DS1) plus 2 s of settled signal for the causal amplitude scale. Offline and causal models are therefore scored on exactly the same beats, so H1 is a paired comparison.
+- Frozen models: commit `42fafd7be16c227ba1167b624670e93e5b3752b6`, config hash `d642f99a147c` (feature settings hash `568269de019a`), seeds 0, 1, 2. The model files themselves are pinned by the hashes in "Frozen artifacts" below.
+
+## Final predictor
+- One ensemble of 15 models per model type and pipeline: the 5 CV-fold models × 3 seeds.
+- One temperature T, fitted on the pooled single-model DS1 out-of-fold logits (all 3 seeds).
+- Each member's logits are divided by T and passed through softmax, then the 15 probability vectors are averaged. The predicted class is the argmax.
+
+## Frozen artifacts
+Model files are not stored in git, and the commit hash only pins the code. The files used by the final evaluation are pinned here instead. The evaluation script checks every file against this list and refuses to run on a mismatch.
+
+| Model | Pipeline | Fold | Seed | File | SHA-256 |
+|---|---|---|---|---|---|
+| GBM | offline | 0 | 0 | `models/cv/gbm_offline/fold0_seed0.txt` | `1b0653f29844064e58803f8fe5a011955c82f9f8664d3e3ee351798b60112c5a` |
+| GBM | offline | 0 | 1 | `models/cv/gbm_offline/fold0_seed1.txt` | `4730cf80fa354c1ad94e6bf5a9073151b2ca80d51a6925c31c834d8cf1b55745` |
+| GBM | offline | 0 | 2 | `models/cv/gbm_offline/fold0_seed2.txt` | `05187c20b99ac68d2aeb989934599edf1cd1fa7cbd943d18afc1d8a11ec2bf1e` |
+| GBM | offline | 1 | 0 | `models/cv/gbm_offline/fold1_seed0.txt` | `a997f6c4c203a0e5523a77787c7c5655d294fc490695dcaf9beb73ff1414c713` |
+| GBM | offline | 1 | 1 | `models/cv/gbm_offline/fold1_seed1.txt` | `31f15ed54ab31b061f19b8174f7ff6d06e4850e491042830a855ee691a2784c2` |
+| GBM | offline | 1 | 2 | `models/cv/gbm_offline/fold1_seed2.txt` | `011986cb1fe4023520d2775ebabf8fc87abd65d35d2db26e0137b263ee2df8a0` |
+| GBM | offline | 2 | 0 | `models/cv/gbm_offline/fold2_seed0.txt` | `59956d51e318b988202648b4a850c7916182053bb53b174e7d6475afa381d6e3` |
+| GBM | offline | 2 | 1 | `models/cv/gbm_offline/fold2_seed1.txt` | `f0d9eac87ee959ce93b008444a0afabed6f6a30ecc05112ef0d79ba9e2e2e237` |
+| GBM | offline | 2 | 2 | `models/cv/gbm_offline/fold2_seed2.txt` | `8dd0ecc1fe2ee47f1f6114af0c1f0706b20c713fb26d0b5ec1deb876356dde27` |
+| GBM | offline | 3 | 0 | `models/cv/gbm_offline/fold3_seed0.txt` | `e0ba2e90d53e236dd4785e2fc799c475d1597a73bb0cd59bfdcec66fac10bd1e` |
+| GBM | offline | 3 | 1 | `models/cv/gbm_offline/fold3_seed1.txt` | `163022e386b9c1ac7a32ff8e59e68ea9f220f14f405360494a131581585987fd` |
+| GBM | offline | 3 | 2 | `models/cv/gbm_offline/fold3_seed2.txt` | `95dbe5c93c008d73d50473900b987476ec701ff255deba15d5900c5de72756cf` |
+| GBM | offline | 4 | 0 | `models/cv/gbm_offline/fold4_seed0.txt` | `9bbbceac989e9073c86a94622245f691111624cb427a71391730a5a99dcbba77` |
+| GBM | offline | 4 | 1 | `models/cv/gbm_offline/fold4_seed1.txt` | `a317bc38e65ed9c5703377d3692793a4e5fdde985b5d09f71bc0713f2b43f6e8` |
+| GBM | offline | 4 | 2 | `models/cv/gbm_offline/fold4_seed2.txt` | `747e166de91681ada2d73c766bd1611da66e462daf22058813c02051104743f6` |
+| GBM | causal | 0 | 0 | `models/cv/gbm_causal/fold0_seed0.txt` | `a2551eb14a083287db85e140520cea576504974d1c67abc0a840a0c91b972746` |
+| GBM | causal | 0 | 1 | `models/cv/gbm_causal/fold0_seed1.txt` | `e04dd03934ca9294a41ddf3862c144597a8f047fb34ce1b9088b3738988f51aa` |
+| GBM | causal | 0 | 2 | `models/cv/gbm_causal/fold0_seed2.txt` | `4a73873fc4f2226e621780080035dc08b34318b2fff6cbc84874ed700d8b1b37` |
+| GBM | causal | 1 | 0 | `models/cv/gbm_causal/fold1_seed0.txt` | `0d84ad65ef3df9cf76e184af6c02a37446bbcda0c9428a1c1439ffa748c8349f` |
+| GBM | causal | 1 | 1 | `models/cv/gbm_causal/fold1_seed1.txt` | `93e5757a907afc1d0d5e75ecfddf8ce655073c7ce7c6329465fa0f5be66ebd22` |
+| GBM | causal | 1 | 2 | `models/cv/gbm_causal/fold1_seed2.txt` | `4aa4ce8d5bb48b2e65dbb496ff21517858d58c0617cbc96fe528af5798d33ae3` |
+| GBM | causal | 2 | 0 | `models/cv/gbm_causal/fold2_seed0.txt` | `fd4a94b10a1b11046b827cb78a8897dd36268626b323ea493730214fdbdb5831` |
+| GBM | causal | 2 | 1 | `models/cv/gbm_causal/fold2_seed1.txt` | `e286180d027cbb639aa5911dc2c75e4ae064531f61bb3a6a30f642e2eb0e6f77` |
+| GBM | causal | 2 | 2 | `models/cv/gbm_causal/fold2_seed2.txt` | `087b2efba59822a3ea1f6a54ff345b9f79873d3a4eb43e2143faca999b536962` |
+| GBM | causal | 3 | 0 | `models/cv/gbm_causal/fold3_seed0.txt` | `66fabda974e899ff78c4bf586d6b5052e19a1379e5ead25e71f9ca0914e51979` |
+| GBM | causal | 3 | 1 | `models/cv/gbm_causal/fold3_seed1.txt` | `e0c81fa3d820fd2816d80ad9762bfe66049dca95806764b45f6fa7791f8ff723` |
+| GBM | causal | 3 | 2 | `models/cv/gbm_causal/fold3_seed2.txt` | `cbd73917b34a51d007b44b99f840d4ecb1d3e238bf63e5094a010e890fbc4795` |
+| GBM | causal | 4 | 0 | `models/cv/gbm_causal/fold4_seed0.txt` | `cdf23c69a419f93a93ae0b3bed1ec651a246c0103434714cbc79499eda19aa09` |
+| GBM | causal | 4 | 1 | `models/cv/gbm_causal/fold4_seed1.txt` | `6a45ad95d5de64d2879dc87702768c62cbbdb15a4a15b2cf1652f2f98ed9b983` |
+| GBM | causal | 4 | 2 | `models/cv/gbm_causal/fold4_seed2.txt` | `4a4b0c4bae2a9a444c3829277d7834fdadc08031f533b666085d2245a5a83e78` |
+| CNN | offline | 0 | 0 | `models/cv/cnn_offline/fold0_seed0.pt` | `57b3d6aeeed8ac50b2a964437c5a261a455c3bcef7b79bb34200116333bb7def` |
+| CNN | offline | 0 | 1 | `models/cv/cnn_offline/fold0_seed1.pt` | `051eae7500e6453d4e3225540fb86ec70cc24c16870aea56e5aec7eb398cbada` |
+| CNN | offline | 0 | 2 | `models/cv/cnn_offline/fold0_seed2.pt` | `3ecd2e61ca05539dfbd1278a17992995931475fbd7e2cb3824fd2800b10f4664` |
+| CNN | offline | 1 | 0 | `models/cv/cnn_offline/fold1_seed0.pt` | `640d561a5a46196a5307abae7b9b83275fd690d49ef09d67bff0cba97683cb73` |
+| CNN | offline | 1 | 1 | `models/cv/cnn_offline/fold1_seed1.pt` | `adbe97e9e827d6ea2f4f2491eb86850fe948838632015d7d9d0fa5180f5861e6` |
+| CNN | offline | 1 | 2 | `models/cv/cnn_offline/fold1_seed2.pt` | `5b8da27b08b2b271ceef18460189bfce9af24f4df50690a74a54b5343172c960` |
+| CNN | offline | 2 | 0 | `models/cv/cnn_offline/fold2_seed0.pt` | `37e23780086a597ad446a5f7887c6aad3aad6c5f2a86b9f984adb073e5250f92` |
+| CNN | offline | 2 | 1 | `models/cv/cnn_offline/fold2_seed1.pt` | `6e80931ddb065b6e6c172c79d41152458c46951ed173855b4f64200031f9836c` |
+| CNN | offline | 2 | 2 | `models/cv/cnn_offline/fold2_seed2.pt` | `10dbf7db740fa9de7c13160537838a9a639e2ee3a61eaa0d87838ce5ea2e4256` |
+| CNN | offline | 3 | 0 | `models/cv/cnn_offline/fold3_seed0.pt` | `d7795790c1d065a126470948e97ad7f0a1e0de3d51966fdbc2786d5a6a4678ab` |
+| CNN | offline | 3 | 1 | `models/cv/cnn_offline/fold3_seed1.pt` | `6bcdb8557c653ea7519b1b45652f35ce02817cd24e9cb1f3a1baa84b7463865e` |
+| CNN | offline | 3 | 2 | `models/cv/cnn_offline/fold3_seed2.pt` | `ebcde43cfac566a42ffcb79780618f37bacb54dbd3b2ed641e96e190c3263980` |
+| CNN | offline | 4 | 0 | `models/cv/cnn_offline/fold4_seed0.pt` | `4c0d0a3de40bd25656a12fcc8cbce84ce8ea387bd8768693eda7d32b8d389510` |
+| CNN | offline | 4 | 1 | `models/cv/cnn_offline/fold4_seed1.pt` | `961c4c69e9a1c4a2f871d85c4c24fde7720721e435fc0158171f0ef5491d3292` |
+| CNN | offline | 4 | 2 | `models/cv/cnn_offline/fold4_seed2.pt` | `6f40e3a27f89334a4dae497048baa7de1175eaa0a478ce37337a84198caaf77c` |
+| CNN | causal | 0 | 0 | `models/cv/cnn_causal/fold0_seed0.pt` | `aa2fa6a7d44167d6e8fa088274a6faea0b9ae5af7103eadf90cb26ccfe2de88e` |
+| CNN | causal | 0 | 1 | `models/cv/cnn_causal/fold0_seed1.pt` | `62e90c92fa6d6824ec2e362bce9f5305ccb0f0495a938d74cd8c8537eec85e40` |
+| CNN | causal | 0 | 2 | `models/cv/cnn_causal/fold0_seed2.pt` | `5b1caec481e921011303c6ca1a942b91e6be6c2cecd3a9a8c531faa0a4213bc2` |
+| CNN | causal | 1 | 0 | `models/cv/cnn_causal/fold1_seed0.pt` | `923567d2f84dc3ebba6639880525af2ded6a50fc0dfc044db7b0a9f1fe891541` |
+| CNN | causal | 1 | 1 | `models/cv/cnn_causal/fold1_seed1.pt` | `96dfb8ea7e772c8ed8ed85576dd45a508f9ec8bcfaae04a9a3d6c484ef29ef5d` |
+| CNN | causal | 1 | 2 | `models/cv/cnn_causal/fold1_seed2.pt` | `3f7eb3cebf8992ce0124bcdc147b311c3cbe341051efbc3afc3609f7f7cbf77a` |
+| CNN | causal | 2 | 0 | `models/cv/cnn_causal/fold2_seed0.pt` | `d09027848264ffc5af356d09602a4131955ea0c083c923228027420a5fe94610` |
+| CNN | causal | 2 | 1 | `models/cv/cnn_causal/fold2_seed1.pt` | `5ecdf9fbc7ac64840337eaecb69129564900a0fe90bfed688debcc4ca8cee7bd` |
+| CNN | causal | 2 | 2 | `models/cv/cnn_causal/fold2_seed2.pt` | `6b2468dea965a864cf2ccc11b86c7d53fd8ede05df09e7ecf7dee6d9ba758421` |
+| CNN | causal | 3 | 0 | `models/cv/cnn_causal/fold3_seed0.pt` | `4f26c7c3498fc83b2be0858bbf5b02879af06aeb98df4ed0281dee674eb6b9d3` |
+| CNN | causal | 3 | 1 | `models/cv/cnn_causal/fold3_seed1.pt` | `e1da67ca1eb284d96b8a120bbc609221680b0d06ea12fa1a064e0434c5938b02` |
+| CNN | causal | 3 | 2 | `models/cv/cnn_causal/fold3_seed2.pt` | `597d7a2c45543e3974a3fe78f1b54f8f451681cc3f3e04a2205cc2012e35f834` |
+| CNN | causal | 4 | 0 | `models/cv/cnn_causal/fold4_seed0.pt` | `f45b4a1cbd01c953756e0203d77cb1fdc5ca8aa799c55090dd8e20b7818b68c8` |
+| CNN | causal | 4 | 1 | `models/cv/cnn_causal/fold4_seed1.pt` | `7bad11644e14bc81b79b4a4fb87f1bdfdc96e85d31df6627fd28e45c45b8cc2a` |
+| CNN | causal | 4 | 2 | `models/cv/cnn_causal/fold4_seed2.pt` | `b9a9414897d37d8d2b42bf93e645881ba4cf8f9d4d53833c6bd2af8540e3566e` |
+
+(60 files. Each GBM `.txt` file has a `.json` file next to it with its provenance; the CNN `.pt` files carry it inside.)
+
+DS1-fitted values used in phases 5–7 (conformal thresholds, OOD bands and the record threshold X) are stored in `results/conformal_thresholds.json` and `results/ood_bands.json` at the frozen commit, and are copied into "Uncertainty and distribution shift" below.
+
+Fitted temperatures (from the pooled single-model DS1 out-of-fold logits):
+
+| Model | Pipeline | Temperature T |
+|---|---|---|
+| GBM | offline | 1.534171100228295 |
+| GBM | causal | 1.2631700209356227 |
+| CNN | offline | 1.0127290264387383 |
+| CNN | causal | 1.0129056802112861 |
+
+## Primary metric
+Macro-F1 over N, S, V and F, pooled over all beats in the test set, from the final predictor above.
+
+The DS1 cross-validation headline uses the same definition: macro-F1 pooled over all out-of-fold beats, computed per seed.
+
+## Secondary metric
+Macro-F1 over N, S and V. F beats are concentrated in one record on each side (89.9% in record 208 in DS1, 373 of 415 beats; 93% in record 213 in DS2), so F-F1 mostly measures a single patient.
+
+## Uncertainty
+- 95% percentile bootstrap intervals, 10,000 resamples.
+- Resampling unit: record for DS2, patient for INCART.
+- Differences between models use a paired bootstrap (the same resampled records for both models).
+- Every reported DS2 and INCART value comes from the single 15-model ensemble. The spread across the 3 seeds is reported from DS1 cross-validation only (mean ± SD of the pooled out-of-fold macro-F1 over seeds).
+
+## Hypotheses and decision rules
+
+**H1 – cost of causality.**
+- Comparison: the causal pipeline (forward-only zero-state filter, previous-RR features only, past-only normalisation: amplitude scale = MAD of the filtered signal over [max(5 s, peak − 10 s), peak), median-beat correlation against the running median of earlier beats) against the offline pipeline, for both the GBM and the CNN on DS2.
+- The causal pipeline still uses 0.45 s of signal after each R peak (the end of the beat window), so "causal" means "usable in real time with a 0.45 s delay".
+- Prediction: causal macro-F1 is lower, and most of the loss is in S-class F1.
+- Supported if: the 95% interval of (causal − offline) macro-F1 lies entirely below 0 for that model. The S-class part is supported if the interval of the S-F1 difference also lies below 0 and its point estimate is the largest in magnitude among the four classes.
+
+**H2 – simple features transfer better.**
+- Comparison: offline GBM against offline CNN.
+- Prediction: the drop in macro-F1 from DS2 to INCART is smaller for the GBM.
+- Statistic: Δ = (F1_DS2 − F1_INCART)_GBM − (F1_DS2 − F1_INCART)_CNN. GBM and CNN are paired within each database; DS2 (records) and INCART (patients) are resampled independently.
+- Power check (done in phase 3, on DS1 out-of-fold predictions only): Wp = width of the 95% paired record-bootstrap interval of (GBM − CNN) macro-F1. Δ combines two independent terms of this kind, so its expected width is about √2 · Wp.
+  - Result: Wp = 0.0765, √2 · Wp = 0.1082 (DS1 offline GBM 0.5062 vs CNN 0.4806, difference 0.0256, 95% interval [−0.0132, 0.0634]; 22 records, 10,000 resamples, seed 0; `results/h2_power.csv`).
+  - If √2 · Wp > 0.10, H2 is reported as **descriptive only**: Δ and its interval are shown, with no supported / not supported verdict. Decision: **descriptive**.
+- If judged, supported if: the 95% interval of Δ lies entirely below 0.
+
+**H3 – a few labelled beats help** (phase 6, run after phases 4–5; registered now; conditional).
+- If phase 6 is not run, H3 is reported as "not run", not dropped.
+- Pipeline: causal, for both models. One verdict per model (GBM, CNN).
+- Labelled beats: for each DS2 record, the candidates are its scored beats (N, S, V, F; never Q) annotated from 7 s up to minute 5, in time order. The first k candidates are labelled, k ∈ {0, 20, 50, 100, 250, 500}. If a record has fewer than k candidates, all of them are used, and the real k is reported per record (median and range for each nominal k).
+- Test beats: the record's scored beats (Q excluded) annotated after minute 5. They are identical for every k.
+- Weighting (both models): class weights 1/√count computed on the combined training set (all DS1 scored beats plus the labelled patient beats), then each patient beat's weight is multiplied by 10.
+- GBM: for each record and k, retrain on all DS1 scored beats plus the k labelled beats, with the frozen hyperparameters, a fixed 91 boosting rounds (the median best iteration of the 15 causal CV fold models; range 30–456) and no early stopping, for 3 seeds (0, 1, 2) combined with the ensemble rule. F1_0 comes from the same procedure with k = 0 (all DS1, 91 rounds, 3 seeds), not from the frozen 15-member ensemble, so F1_k − F1_0 measures only the patient beats.
+- CNN: for each record and k, each of the 15 frozen causal members keeps its convolutional and RR branches fixed (BatchNorm in evaluation mode, the member's own RR scaler) and only its head (the two linear layers after the concatenation) is fine-tuned on all DS1 scored beats plus the k labelled beats: AdamW, learning rate 1e-3, weight decay 1e-4, batch 256, 20 epochs, no early stopping, no augmentation (central 252-sample window), seeded with the member's training seed. The 15 fine-tuned members are combined with the ensemble rule. F1_0 comes from the same fine-tuning with k = 0.
+- Temperature: retrained GBMs and fine-tuned CNN members keep the frozen temperature of their model type (causal pipeline); it is not refitted.
+- Reported quantity: the absolute gain F1_k − F1_0 (macro-F1, and S-F1 alongside) with its paired record-bootstrap interval (the same resampled records for k and 0). No "share of the gap closed" ratio is reported, because the leaky score comes from a different set of beats.
+- Supported if: at k = 100, the 95% interval of F1_100 − F1_0 lies above 0.
+
+## Number of verdicts and multiplicity
+- Six supported / not-supported verdicts are possible: H1 for the GBM and for the CNN, each with its S-class part (four), and H3 for the GBM and for the CNN (two). H2 is descriptive (power check above), so it gives no verdict.
+- No correction for multiple comparisons. Each verdict uses its own 95% interval, and the six are reported as separate results, not combined into one claim. Everything outside H1–H3 is descriptive.
+
+## Secondary analyses (descriptive, no claims)
+- DS2 without record 232 and without 213.
+- DS2 with detected R peaks (XQRS, 150 ms matching tolerance).
+- Per-record table and leave-one-record-out sensitivity.
+- Calibration: ECE and a reliability diagram on DS2 and INCART.
+- Balanced accuracy and MCC for every row.
+- Comparison with published results (indicative only; protocols differ).
+
+## Uncertainty and distribution shift (phase 7; registered now; descriptive, no verdicts)
+All values below were fitted on DS1 only, before any DS2 or INCART prediction existed. The DS1 summaries are in-sample (fitted and described on the same beats) and only show what the rules do.
+
+**Conformal prediction.**
+- Score: LAC, s(x, c) = 1 − p(c | x), on the temperature-scaled ensemble probabilities. Class c is in a beat's prediction set when s(x, c) ≤ q_c.
+- Calibration set: DS1 out-of-fold predictions only (50,789 scored beats). Per beat, the three seeds' temperature-scaled probabilities are averaged with the ensemble rule. On DS2 and INCART each beat is scored by all 15 members, so the calibration set is close to, but not identical with, the final predictor.
+- Target coverage 1 − α = 0.90. A threshold is the ⌈(n + 1)(1 − α)⌉-th smallest calibration score of the beats it is fitted on.
+- Model: causal CNN ensemble (primary); offline CNN ensemble co-reported.
+- Method: marginal LAC is primary: one threshold for all classes defines the prediction sets and the low-confidence flag. Mondrian LAC (one threshold per class) is secondary and reported in full. Reason (decided on the DS1 values below): Mondrian reaches 90% coverage of S and F only by putting S and F in most sets, which would make nearly every beat low-confidence. Marginal sets carry no per-class guarantee, and the S and F coverage is reported to show this.
+- DS1 thresholds (`results/conformal_thresholds.json`):
+
+| Pipeline | Method | q_N | q_S | q_V | q_F |
+|---|---|---|---|---|---|
+| causal | marginal | 0.4169 | 0.4169 | 0.4169 | 0.4169 |
+| causal | Mondrian | 0.3231 | 0.9987 | 0.7777 | 0.9931 |
+| offline | marginal | 0.2942 | 0.2942 | 0.2942 | 0.2942 |
+| offline | Mondrian | 0.2158 | 0.9981 | 0.6814 | 0.9946 |
+
+- DS1 sets, in-sample (`results/conformal_ds1.csv`):
+
+| Pipeline | Method | Coverage | N | S | V | F | Mean size | Empty | Singleton | Multi |
+|---|---|---|---|---|---|---|---|---|---|---|
+| causal | marginal | 0.900 | 0.939 | 0.152 | 0.718 | 0.000 | 0.94 | 0.057 | 0.943 | 0.000 |
+| causal | Mondrian | 0.900 | 0.900 | 0.901 | 0.900 | 0.903 | 2.38 | 0.000 | 0.076 | 0.924 |
+| offline | marginal | 0.900 | 0.940 | 0.105 | 0.709 | 0.000 | 0.93 | 0.069 | 0.931 | 0.000 |
+| offline | Mondrian | 0.900 | 0.900 | 0.901 | 0.900 | 0.903 | 2.45 | 0.000 | 0.094 | 0.906 |
+
+  The CNN gives true S and F beats little probability across patients (median LAC score 0.93 for S and 0.98 for F, causal), so Mondrian reaches 90% per-class coverage only by putting S in 88% and F in 54% of all sets. Marginal LAC keeps sets small but has no per-class guarantee (S 15%, F 0%).
+- Reported on DS2, DS2 without 202, and INCART, for both methods: marginal and per-class coverage (an empty set counts as a miss), mean set size, the shares of empty, singleton and multi-class sets, coverage per record (DS2) and per patient (INCART) with its spread, record- or patient-bootstrap intervals, and an abstain curve (macro-F1 on beats with a singleton set against the share of beats abstained on).
+- Why descriptive: exchangeability between DS1 and new patients or a new hospital does not hold, so a drop in coverage is expected, and there is no threshold for an acceptable drop that could be justified in advance.
+
+**Low-confidence flag (phases 5 and 7).**
+- A beat is `low_confidence` when its marginal LAC prediction set does not hold exactly one class. Empty sets count as low-confidence and, for coverage, as misses.
+- With one threshold for all classes a set can never hold two classes (q < 0.5), so this is the same as a top calibrated probability below 1 − q (0.583 for the causal CNN). On DS1 (causal, in-sample) it flags 5.7% of beats; the Mondrian sets would flag 92.4%.
+
+**OOD flag.**
+- Per-beat signals from the causal pipeline: `causal_rr_prev` (s), the causal amplitude scale (MAD of the filtered signal over [max(5 s, peak − 10 s), peak), mV), `causal_r_amp` (in units of that scale) and a noise index (MAD of the first difference of the causal window, leaving out R peak ± 100 ms, in units of the scale).
+- Bands: 0.5th and 99.5th percentiles of each signal over all 50,797 kept DS1 beats (no labels used):
+
+| Signal | Low | High |
+|---|---|---|
+| causal_rr_prev (s) | 0.3500 | 1.4194 |
+| causal scale (mV) | 0.0264 | 0.2902 |
+| causal_r_amp | −16.54 | 48.60 |
+| noise index | 0.0201 | 0.2271 |
+
+- A beat is out of range if any signal lies outside its band. A record is flagged if its share of out-of-range beats exceeds X.
+- X = 0.2193: the 95th percentile (numpy linear interpolation) of the 22 DS1 records' shares, each measured against bands fitted on the other 21 records. With 22 values the 95th percentile falls between the second- and third-largest share, so X is coarse and is set by two records. On DS1 this flags 2 of 22 records: 205 (amplitude scale out of range in 93% of beats) and 207 (noise index out of range in 18%).
+- Reported: flag rates on DS1 (leave-one-record-out), DS2, DS2 without 202 and INCART (per record; for INCART also per patient); the INCART − DS2 difference in record flag rate with a bootstrap interval (DS2 records and INCART patients resampled independently); the beat-level out-of-range share per database; macro-F1 on flagged and unflagged records, descriptive only (few flagged records are expected).
+
+**Exact fitted values** (copied from the files at the frozen commit; the tables above are rounded).
+
+`results/conformal_thresholds.json` (SHA-256 `9b59015af66f6891501e0ffdcdc6eb5d2552cbd195d8847805cd395b74c0c6d6`):
+```json
+{
+ "cnn_causal": {
+  "mondrian": {
+   "N": 0.3231231725304955,
+   "S": 0.9987190840705974,
+   "V": 0.777710962888234,
+   "F": 0.9930838534438072
+  },
+  "marginal": {
+   "N": 0.4168758593813279,
+   "S": 0.4168758593813279,
+   "V": 0.4168758593813279,
+   "F": 0.4168758593813279
+  }
+ },
+ "cnn_offline": {
+  "mondrian": {
+   "N": 0.21584669992491368,
+   "S": 0.9981222507651215,
+   "V": 0.6814378091421769,
+   "F": 0.9945743281768725
+  },
+  "marginal": {
+   "N": 0.2942132721894106,
+   "S": 0.2942132721894106,
+   "V": 0.2942132721894106,
+   "F": 0.2942132721894106
+  }
+ }
+}
+```
+
+`results/ood_bands.json` (SHA-256 `74e9efbdc112627ff2980fe24f7305818290415dee0865ad0a1262dd2e854cda`):
+```json
+{
+ "evaluation": "DS1 only: bands from all DS1 beats, X from leave-one-record-out shares",
+ "bands": {
+  "causal_rr_prev": {
+   "low": 0.35,
+   "high": 1.4194444444444445
+  },
+  "causal_scale_mv": {
+   "low": 0.02641466073648996,
+   "high": 0.29015686456971007
+  },
+  "causal_r_amp": {
+   "low": -16.53712485108074,
+   "high": 48.60051293539394
+  },
+  "noise_index": {
+   "low": 0.02011643435806036,
+   "high": 0.22714286357164234
+  }
+ },
+ "record_threshold_x": 0.21933445863777962,
+ "n_records": 22,
+ "n_beats": 50797
+}
+```
+
+## What will not be done
+- No tuning of any kind (features, architecture, thresholds, temperature) after DS2 or INCART numbers are seen.
+- No re-running of the final evaluation with changed settings. If a bug is found afterwards, it is fixed, the evaluation is re-run once with `--force`, and both runs are reported under Deviations.
+
+## Deviations
+(none yet)

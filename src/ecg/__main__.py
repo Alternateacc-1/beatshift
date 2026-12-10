@@ -29,8 +29,16 @@ from ecg.config import (
     load_config,
     resolve_data_dir,
 )
+from ecg.conformal import (
+    class_index,
+    class_thresholds,
+    marginal_threshold,
+    prediction_sets,
+    set_summary,
+)
 from ecg.cv import (
     LOGIT_COLUMNS,
+    PROB_COLUMNS,
     check_oof_complete,
     gbm_fit_predict,
     headline,
@@ -45,11 +53,19 @@ from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record
 from ecg.leaky import LABEL as LEAKY_LABEL
 from ecg.leaky import run_leaky
 from ecg.metrics import confusion_matrix, macro_f1
-from ecg.models.gbm import encode
+from ecg.models.gbm import CLASS_NAMES, encode
+from ecg.ood import (
+    beat_signals,
+    fit_bands,
+    leave_one_record_out_shares,
+    record_shares,
+    record_threshold,
+)
 from ecg.plots import reliability_figure
 from ecg.preprocess import (
     PIPELINES,
     bandpass,
+    central_crop,
     edge_drop_counts,
     edge_drop_reasons,
     snap_peaks,
@@ -551,6 +567,88 @@ def run_calibrate(config: Config | None = None) -> None:
     print(f"calibrate: MLflow run {run.info.run_id}")
 
 
+CONFORMAL_LABEL = "DS1 out-of-fold, in-sample (thresholds fitted on these same predictions)"
+CONFORMAL_METHODS = {"mondrian": class_thresholds, "marginal": marginal_threshold}
+
+
+def run_conformal(config: Config | None = None) -> None:
+    """Fit LAC conformal thresholds for the CNN ensembles on DS1 OOF and describe their sets."""
+    config = config or load_config()
+    alpha = config.conformal.alpha
+    temperatures = json.loads(TEMPERATURES_PATH.read_text(encoding="utf-8"))
+    rows, thresholds = [], {}
+    with start_run(config, "conformal") as run:
+        mlflow.log_params({"alpha": alpha, "evaluation": CONFORMAL_LABEL})
+        for pipeline in ("causal", "offline"):
+            name = f"cnn_{pipeline}"
+            scaled = seed_averaged_predictions(load_oof(config, name), temperatures[name])
+            proba = scaled[PROB_COLUMNS].to_numpy()
+            y = class_index(scaled["aami_class"])
+            thresholds[name] = {}
+            for method, fit in CONFORMAL_METHODS.items():
+                q = fit(proba, y, alpha)
+                thresholds[name][method] = dict(zip(CLASS_NAMES, q.tolist(), strict=True))
+                row = {"model": "cnn", "pipeline": pipeline, "method": method, "alpha": alpha}
+                row |= {f"threshold_{c}": v for c, v in zip(CLASS_NAMES, q, strict=True)}
+                row |= set_summary(prediction_sets(proba, q), y)
+                row["evaluation"] = CONFORMAL_LABEL
+                rows.append(row)
+        table = pd.DataFrame(rows).set_index(["model", "pipeline", "method"])
+        table["mlflow_run_id"] = run.info.run_id
+        save_table(table, "conformal_ds1.csv")
+        path = RESULTS_DIR / "conformal_thresholds.json"
+        path.write_text(json.dumps(thresholds, indent=1) + "\n", encoding="utf-8", newline="\n")
+        mlflow.log_artifact(str(path))
+    print(table.drop(columns=["evaluation", "mlflow_run_id"]).T.round(4))
+    print(f"conformal: MLflow run {run.info.run_id}")
+
+
+def run_ood(config: Config | None = None) -> None:
+    """Fit the OOD bands on all DS1 beats and X from leave-one-record-out shares."""
+    config = config or load_config()
+    ood, sig = config.ood, config.signal
+    features = load_features(config)
+    central = central_crop(load_windows(config, features, "causal"), sig.shift_margin)
+    # Same rounding as the morphology features' QRS search range.
+    half_width = round(config.morphology.qrs_half_width_ms * sig.fs / 1000)
+    signals = beat_signals(features, central, sig.window_before, half_width)
+    records = features["record"].astype(str)
+    with start_run(config, "ood") as run:
+        mlflow.log_params({**ood.model_dump(), "qrs_half_width_samples": half_width})
+        bands = fit_bands(signals, ood.lower_percentile, ood.upper_percentile)
+        loro = leave_one_record_out_shares(
+            signals, records, ood.lower_percentile, ood.upper_percentile
+        )
+        x = record_threshold(loro, ood.record_percentile)
+        table = pd.DataFrame(
+            {
+                "n_beats": records.value_counts().sort_index(),
+                "share_out_of_range_loro": loro,
+                "flagged": loro > x,
+                "share_out_of_range_in_sample": record_shares(signals, records, bands),
+            }
+        )
+        table.index.name = "record"
+        table["mlflow_run_id"] = run.info.run_id
+        save_table(table, "ood_ds1_records.csv")
+        fitted = {
+            "evaluation": "DS1 only: bands from all DS1 beats, X from leave-one-record-out shares",
+            "bands": bands.to_dict(orient="index"),
+            "record_threshold_x": x,
+            "n_records": len(loro),
+            "n_beats": len(signals),
+        }
+        path = RESULTS_DIR / "ood_bands.json"
+        path.write_text(json.dumps(fitted, indent=1) + "\n", encoding="utf-8", newline="\n")
+        mlflow.log_artifact(str(path))
+        mlflow.log_metrics({"record_threshold_x": x, "ds1_flag_rate": float((loro > x).mean())})
+    print(bands)
+    print(table.drop(columns="mlflow_run_id").round(4))
+    flagged = int((loro > x).sum())
+    print(f"X = {x:.4f}; DS1 records flagged (leave-one-record-out): {flagged} of {len(loro)}")
+    print(f"ood: MLflow run {run.info.run_id}")
+
+
 def run_power_check(config: Config | None = None) -> None:
     """H2 power check on DS1 OOF: width of the paired record-bootstrap CI of GBM - CNN macro-F1."""
     config = config or load_config()
@@ -619,6 +717,8 @@ def main(argv: list[str] | None = None) -> None:
     ablation.add_argument("--model", choices=["gbm"], required=True)
     stages.add_parser("calibrate", help="fit temperatures on DS1 OOF logits, ECE, reliability")
     stages.add_parser("power-check", help="H2 power check on DS1 OOF (offline GBM vs CNN)")
+    stages.add_parser("conformal", help="fit LAC conformal thresholds on DS1 OOF (CNN)")
+    stages.add_parser("ood", help="fit the OOD bands and record threshold on DS1")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -639,6 +739,10 @@ def main(argv: list[str] | None = None) -> None:
         run_calibrate()
     elif args.stage == "power-check":
         run_power_check()
+    elif args.stage == "conformal":
+        run_conformal()
+    elif args.stage == "ood":
+        run_ood()
 
 
 if __name__ == "__main__":

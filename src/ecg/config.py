@@ -101,6 +101,16 @@ class EvaluationConfig(_Section):
     h2_max_width: float = Field(gt=0)
 
 
+class ConformalConfig(_Section):
+    alpha: float = Field(gt=0, lt=1)
+
+
+class OODConfig(_Section):
+    lower_percentile: float = Field(ge=0, le=100)
+    upper_percentile: float = Field(ge=0, le=100)
+    record_percentile: float = Field(ge=0, le=100)
+
+
 class Config(_Section):
     data: DataConfig
     signal: SignalConfig
@@ -111,6 +121,8 @@ class Config(_Section):
     leaky: LeakyConfig
     cnn: CNNConfig
     evaluation: EvaluationConfig
+    conformal: ConformalConfig
+    ood: OODConfig
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:

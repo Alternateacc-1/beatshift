@@ -69,3 +69,11 @@ evaluation:
   bootstrap_seed: 0
   interval_level: 0.95
   h2_max_width: 0.10         # pre-registered: H2 is judged only if sqrt(2) * Wp <= this
+
+conformal:
+  alpha: 0.10                # target coverage 1 - alpha = 0.90
+
+ood:
+  lower_percentile: 0.5      # per-signal band fitted on DS1 beats
+  upper_percentile: 99.5
+  record_percentile: 95      # X = this percentile of the DS1 leave-one-record-out shares

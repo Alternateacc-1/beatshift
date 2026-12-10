@@ -102,6 +102,17 @@ def test_calibrate_and_power_check_write_their_results(tmp_data, monkeypatch):
     assert power["sqrt2_wp"] == pytest.approx(np.sqrt(2) * power["wp"], abs=1e-3)
     assert power["h2_decision"] in ("judged", "descriptive")
 
+    cli.run_conformal(config)
+    conformal = pd.read_csv(tmp_path / "conformal_ds1.csv")
+    assert len(conformal) == 4  # cnn causal / offline x mondrian / marginal
+    assert conformal["evaluation"].str.contains("in-sample").all()
+    mondrian = conformal[conformal["method"] == "mondrian"]
+    # In-sample, each class threshold covers at least 1 - alpha of its own beats.
+    for name in "NSVF":
+        assert (mondrian[f"coverage_{name}"] >= 0.9).all()
+    saved = json.loads((tmp_path / "conformal_thresholds.json").read_text(encoding="utf-8"))
+    assert set(saved["cnn_causal"]) == {"mondrian", "marginal"}
+
 
 def test_cnn_cv_run_pairs_windows_with_beats_when_q_rows_are_present(tmp_data):
     tmp_path, config = tmp_data
@@ -130,3 +141,37 @@ def test_cnn_cv_run_pairs_windows_with_beats_when_q_rows_are_present(tmp_data):
     np.save(cli.windows_path(config, "causal"), windows[::-1])  # same shape, different file
     with pytest.raises(ValueError, match="rerun"):
         cli.load_windows(config, features, "causal")
+
+
+def test_ood_stage_fits_bands_and_a_leave_one_record_out_threshold(tmp_data, monkeypatch):
+    tmp_path, config = tmp_data
+    rng = np.random.default_rng(0)
+    features = toy_features().assign(split="DS1")
+    features["causal_rr_prev"] = rng.normal(0.8, 0.1, size=len(features))
+    features["causal_scale_mv"] = rng.normal(0.1, 0.01, size=len(features))
+    features["causal_r_amp"] = rng.normal(6.0, 1.0, size=len(features))
+    path, provenance_path = cli.features_paths(config)
+    path.parent.mkdir(parents=True)
+    features.to_parquet(path, index=False)
+    windows = rng.normal(size=(len(features), 262)).astype(np.float32)
+    np.save(cli.windows_path(config, "causal"), windows)
+    provenance = {
+        **cli.feature_provenance(config),
+        "n_beats": len(features),
+        "windows_causal_sha256": cli.sha256_of(cli.windows_path(config, "causal")),
+    }
+    provenance_path.write_text(json.dumps(provenance), encoding="utf-8")
+    monkeypatch.setattr(cli, "RESULTS_DIR", tmp_path)
+
+    cli.run_ood(config)
+    fitted = json.loads((tmp_path / "ood_bands.json").read_text(encoding="utf-8"))
+    assert set(fitted["bands"]) == {
+        "causal_rr_prev",
+        "causal_scale_mv",
+        "causal_r_amp",
+        "noise_index",
+    }
+    records = pd.read_csv(tmp_path / "ood_ds1_records.csv")
+    assert len(records) == features["record"].nunique() == fitted["n_records"]
+    x = fitted["record_threshold_x"]
+    assert (records["flagged"] == (records["share_out_of_range_loro"] > x)).all()

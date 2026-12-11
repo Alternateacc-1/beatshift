@@ -1,0 +1,227 @@
+{
+ "model": "ecg_cnn_causal_v1",
+ "description": "Causal 1D CNN with RR branch, 15-member ensemble (5 folds x 3 seeds)",
+ "onnx_file": "model.onnx",
+ "onnx_sha256": "5f230b6bea26c31f994e206f847640e8a99664d899be77a0207d6b0725056e12",
+ "opset": 18,
+ "window_length": 252,
+ "rr_columns": [
+  "causal_rr_prev",
+  "causal_rr_prev_local",
+  "causal_rr_prev_rec"
+ ],
+ "class_names": [
+  "N",
+  "S",
+  "V",
+  "F"
+ ],
+ "temperature": 1.0129056802112861,
+ "parity_max_abs_diff": 2.373787680864936e-07,
+ "members": [
+  {
+   "fold": 0,
+   "seed": 0,
+   "file": "fold0_seed0.pt",
+   "sha256": "aa2fa6a7d44167d6e8fa088274a6faea0b9ae5af7103eadf90cb26ccfe2de88e"
+  },
+  {
+   "fold": 0,
+   "seed": 1,
+   "file": "fold0_seed1.pt",
+   "sha256": "62e90c92fa6d6824ec2e362bce9f5305ccb0f0495a938d74cd8c8537eec85e40"
+  },
+  {
+   "fold": 0,
+   "seed": 2,
+   "file": "fold0_seed2.pt",
+   "sha256": "5b1caec481e921011303c6ca1a942b91e6be6c2cecd3a9a8c531faa0a4213bc2"
+  },
+  {
+   "fold": 1,
+   "seed": 0,
+   "file": "fold1_seed0.pt",
+   "sha256": "923567d2f84dc3ebba6639880525af2ded6a50fc0dfc044db7b0a9f1fe891541"
+  },
+  {
+   "fold": 1,
+   "seed": 1,
+   "file": "fold1_seed1.pt",
+   "sha256": "96dfb8ea7e772c8ed8ed85576dd45a508f9ec8bcfaae04a9a3d6c484ef29ef5d"
+  },
+  {
+   "fold": 1,
+   "seed": 2,
+   "file": "fold1_seed2.pt",
+   "sha256": "3f7eb3cebf8992ce0124bcdc147b311c3cbe341051efbc3afc3609f7f7cbf77a"
+  },
+  {
+   "fold": 2,
+   "seed": 0,
+   "file": "fold2_seed0.pt",
+   "sha256": "d09027848264ffc5af356d09602a4131955ea0c083c923228027420a5fe94610"
+  },
+  {
+   "fold": 2,
+   "seed": 1,
+   "file": "fold2_seed1.pt",
+   "sha256": "5ecdf9fbc7ac64840337eaecb69129564900a0fe90bfed688debcc4ca8cee7bd"
+  },
+  {
+   "fold": 2,
+   "seed": 2,
+   "file": "fold2_seed2.pt",
+   "sha256": "6b2468dea965a864cf2ccc11b86c7d53fd8ede05df09e7ecf7dee6d9ba758421"
+  },
+  {
+   "fold": 3,
+   "seed": 0,
+   "file": "fold3_seed0.pt",
+   "sha256": "4f26c7c3498fc83b2be0858bbf5b02879af06aeb98df4ed0281dee674eb6b9d3"
+  },
+  {
+   "fold": 3,
+   "seed": 1,
+   "file": "fold3_seed1.pt",
+   "sha256": "e1da67ca1eb284d96b8a120bbc609221680b0d06ea12fa1a064e0434c5938b02"
+  },
+  {
+   "fold": 3,
+   "seed": 2,
+   "file": "fold3_seed2.pt",
+   "sha256": "597d7a2c45543e3974a3fe78f1b54f8f451681cc3f3e04a2205cc2012e35f834"
+  },
+  {
+   "fold": 4,
+   "seed": 0,
+   "file": "fold4_seed0.pt",
+   "sha256": "f45b4a1cbd01c953756e0203d77cb1fdc5ca8aa799c55090dd8e20b7818b68c8"
+  },
+  {
+   "fold": 4,
+   "seed": 1,
+   "file": "fold4_seed1.pt",
+   "sha256": "7bad11644e14bc81b79b4a4fb87f1bdfdc96e85d31df6627fd28e45c45b8cc2a"
+  },
+  {
+   "fold": 4,
+   "seed": 2,
+   "file": "fold4_seed2.pt",
+   "sha256": "b9a9414897d37d8d2b42bf93e645881ba4cf8f9d4d53833c6bd2af8540e3566e"
+  }
+ ],
+ "frozen_model_commit": "42fafd7be16c227ba1167b624670e93e5b3752b6",
+ "exported_at_commit": "e4b4b2d4fb85a4a84eef7b1dbb671be2f3e8b4d3",
+ "config_hash": "d642f99a147c",
+ "feature_settings_hash": "568269de019a",
+ "conformal": {
+  "method": "marginal LAC",
+  "alpha": 0.1,
+  "q": 0.4168758593813279,
+  "source": "results/conformal_thresholds.json",
+  "source_sha256": "9b59015af66f6891501e0ffdcdc6eb5d2552cbd195d8847805cd395b74c0c6d6"
+ },
+ "ood": {
+  "bands": {
+   "causal_rr_prev": {
+    "low": 0.35,
+    "high": 1.4194444444444445
+   },
+   "causal_scale_mv": {
+    "low": 0.02641466073648996,
+    "high": 0.29015686456971007
+   },
+   "causal_r_amp": {
+    "low": -16.53712485108074,
+    "high": 48.60051293539394
+   },
+   "noise_index": {
+    "low": 0.02011643435806036,
+    "high": 0.22714286357164234
+   }
+  },
+  "record_threshold_x": 0.21933445863777962,
+  "source": "results/ood_bands.json",
+  "source_sha256": "74e9efbdc112627ff2980fe24f7305818290415dee0865ad0a1262dd2e854cda"
+ },
+ "headline_metrics": {
+  "ds2": {
+   "n_beats": 49491,
+   "macro_f1": 0.5820809679884933,
+   "macro_f1_ci_low": 0.5302268374084643,
+   "macro_f1_ci_high": 0.5996472139488527,
+   "macro_f1_nsv": 0.7761079573179911,
+   "macro_f1_nsv_ci_low": 0.706969116544619,
+   "macro_f1_nsv_ci_high": 0.7994809412889731,
+   "S_se": 0.3986892408519934,
+   "S_ppv": 0.4673495518565941,
+   "V_se": 0.9482220835932627,
+   "V_ppv": 0.8999407933688574
+  },
+  "ds2_no202": {
+   "n_beats": 47362,
+   "macro_f1": 0.5874726555997372,
+   "macro_f1_ci_low": 0.5250827626605347,
+   "macro_f1_ci_high": 0.6070554504381614,
+   "macro_f1_nsv": 0.7832968741329829,
+   "macro_f1_nsv_ci_low": 0.7001103502140463,
+   "macro_f1_nsv_ci_high": 0.8089772355481455,
+   "S_se": 0.38795045045045046,
+   "S_ppv": 0.5180451127819549,
+   "V_se": 0.948227172889865,
+   "V_ppv": 0.9127151917849592
+  },
+  "ds2_no232": {
+   "n_beats": 47718,
+   "macro_f1": 0.5781479299379908,
+   "macro_f1_ci_low": 0.5224951435176974,
+   "macro_f1_ci_high": 0.6059907585363055,
+   "macro_f1_nsv": 0.7708639065839877,
+   "macro_f1_nsv_ci_low": 0.6966601913569299,
+   "macro_f1_nsv_ci_high": 0.8079502437334887,
+   "S_se": 0.6563876651982379,
+   "S_ppv": 0.26371681415929205,
+   "V_se": 0.9482220835932627,
+   "V_ppv": 0.9592931524140107
+  },
+  "ds2_no213": {
+   "n_beats": 46254,
+   "macro_f1": 0.5853895259885528,
+   "macro_f1_ci_low": 0.5313540937094969,
+   "macro_f1_ci_high": 0.6041695933780403,
+   "macro_f1_nsv": 0.780519367984737,
+   "macro_f1_nsv_ci_low": 0.708298986845675,
+   "macro_f1_nsv_ci_high": 0.8053026046230369,
+   "S_se": 0.40266222961730447,
+   "S_ppv": 0.4662813102119461,
+   "V_se": 0.9675150703281983,
+   "V_ppv": 0.8974836905871388
+  },
+  "ds2_detected": {
+   "n_beats": 49491,
+   "macro_f1": 0.5741405633813497,
+   "macro_f1_ci_low": 0.517173198714022,
+   "macro_f1_ci_high": 0.5925281542965003,
+   "macro_f1_nsv": 0.7655207511751329,
+   "macro_f1_nsv_ci_low": 0.6895642649520294,
+   "macro_f1_nsv_ci_high": 0.7900086055632574,
+   "S_se": 0.3992353904969962,
+   "S_ppv": 0.45802005012531327,
+   "V_se": 0.9011228945726762,
+   "V_ppv": 0.8919419573942575
+  },
+  "incart": {
+   "n_beats": 175161,
+   "macro_f1": 0.6147507344100145,
+   "macro_f1_ci_low": 0.4940034073816078,
+   "macro_f1_ci_high": 0.6842892966599371,
+   "macro_f1_nsv": 0.803740455891396,
+   "macro_f1_nsv_ci_low": 0.6445554688979666,
+   "macro_f1_nsv_ci_high": 0.8912057085618603,
+   "S_se": 0.7117255504352279,
+   "S_ppv": 0.4411298000634719,
+   "V_se": 0.8749184359785173,
+   "V_ppv": 0.8871189373505013
+  }
+ }
+}

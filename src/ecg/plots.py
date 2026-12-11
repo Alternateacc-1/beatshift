@@ -178,3 +178,82 @@ def strip_figure(record, beats, key: str, start: int, seconds: int, path) -> Non
         "upper letters: annotated class; lower letters: predicted class; x: error", fontsize=9
     )
     _save_figure(fig, path)
+
+
+def coverage_by_unit_figure(panels: dict, target: float, path) -> None:
+    """Coverage per record or patient: one panel per (method, test set), one column per model.
+
+    panels maps (method, set label) to {model key: per-unit coverage values}.
+    """
+    methods = sorted({method for method, _ in panels})
+    labels = list(dict.fromkeys(label for _, label in panels))
+    fig, axes = plt.subplots(
+        len(methods), len(labels), figsize=(3.6 * len(labels), 3.4 * len(methods)), squeeze=False
+    )
+    rng = np.random.default_rng(0)  # horizontal jitter only, for readability
+    for row, method in enumerate(methods):
+        for col, label in enumerate(labels):
+            ax = axes[row][col]
+            for i, values in enumerate(panels[(method, label)].values()):
+                ax.scatter(i + rng.uniform(-0.12, 0.12, len(values)), values, s=14, alpha=0.7)
+                ax.hlines(np.median(values), i - 0.25, i + 0.25, color="black", linewidth=1.5)
+            keys = list(panels[(method, label)])
+            ax.axhline(target, color="0.5", linestyle="--", linewidth=1)
+            ax.set_xticks(range(len(keys)), [k.replace("_", " ") for k in keys])
+            ax.set(title=f"{label}, {method} LAC", ylabel="coverage", ylim=(0, 1.02))
+    _save_figure(fig, path)
+
+
+def abstain_figure(curves: dict, note: str, path) -> None:
+    """Macro-F1 on kept beats against the share abstained; the registered point is marked.
+
+    curves maps a set label to {model key: abstain table with cutoff, registered,
+    share_abstained and macro_f1_kept columns}.
+    """
+    fig, axes = plt.subplots(1, len(curves), figsize=(4.2 * len(curves), 4.2), squeeze=False)
+    for ax, (label, by_key) in zip(axes[0], curves.items(), strict=True):
+        for key, table in by_key.items():
+            sweep = table[~table["registered"]]
+            full = sweep[sweep["all_classes_kept"]]
+            line = ax.plot(full["share_abstained"], full["macro_f1_kept"], label=key)[0]
+            # Kept sets shrink as the cutoff rises, so lost classes stay lost: start the dashed
+            # part at the last point that still had every class.
+            reduced = sweep.iloc[max(len(full) - 1, 0) :]
+            if not reduced["all_classes_kept"].all():
+                ax.plot(
+                    reduced["share_abstained"],
+                    reduced["macro_f1_kept"],
+                    color=line.get_color(),
+                    linestyle="--",
+                    alpha=0.6,
+                )
+            point = table[table["registered"]]
+            ax.scatter(
+                point["share_abstained"],
+                point["macro_f1_kept"],
+                color=line.get_color(),
+                marker="*",
+                s=140,
+                edgecolor="black",
+                zorder=3,
+            )
+        ax.set(title=label, xlabel="share of beats abstained on", ylabel="macro-F1 on kept beats")
+        ax.legend(fontsize=8, loc="lower right")
+    fig.text(0.5, 0.005, note, ha="center", va="bottom", fontsize=7.5, wrap=True)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+
+
+def ood_share_figure(shares: dict, threshold: float, path) -> None:
+    """Share of out-of-range beats per record, one column per database, with the flag line X."""
+    fig, ax = plt.subplots(figsize=(1.9 * len(shares) + 1.5, 4))
+    rng = np.random.default_rng(0)  # horizontal jitter only, for readability
+    for i, values in enumerate(shares.values()):
+        ax.scatter(i + rng.uniform(-0.15, 0.15, len(values)), values, s=14, alpha=0.7)
+    ax.axhline(threshold, color="tab:red", linestyle="--", linewidth=1, label="flag line X")
+    ax.set_xticks(range(len(shares)), list(shares), fontsize=8)
+    ax.set(ylabel="share of beats out of range", ylim=(0, 1.02))
+    ax.legend(fontsize=8)
+    _save_figure(fig, path)

@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import softmax
 
+from ecg import uncertainty
 from ecg.bootstrap import group_confusions, paired_differences, percentile_interval, resample_counts
 from ecg.calibrate import (
     BEAT_KEYS,
@@ -651,6 +652,105 @@ def run_ood(config: Config | None = None) -> None:
     print(f"ood: MLflow run {run.info.run_id}")
 
 
+DS1_CHECK_COLUMNS = [
+    "n_beats",
+    "coverage",
+    "coverage_N",
+    "coverage_S",
+    "coverage_V",
+    "coverage_F",
+    "mean_set_size",
+    "share_empty",
+    "share_singleton",
+    "share_multi",
+]
+
+
+def run_uncertainty_ds1_check(config: Config | None = None) -> None:
+    """Run the phase 7 table functions on DS1 and compare them with the frozen DS1 files."""
+    config = config or load_config()
+    ev, ood, sig = config.evaluation, config.ood, config.signal
+    temperatures = json.loads(TEMPERATURES_PATH.read_text(encoding="utf-8"))
+    thresholds = json.loads((RESULTS_DIR / "conformal_thresholds.json").read_text(encoding="utf-8"))
+    frozen_sets = pd.read_csv(RESULTS_DIR / "conformal_ds1.csv", dtype=str)
+    checks = []
+
+    def check(what: str, frozen, reproduced) -> None:
+        checks.append({"quantity": what, "frozen": frozen, "reproduced": reproduced})
+
+    for pipeline in ("causal", "offline"):
+        name = f"cnn_{pipeline}"
+        scaled = seed_averaged_predictions(load_oof(config, name), temperatures[name])
+        proba = scaled[PROB_COLUMNS].to_numpy()
+        y = class_index(scaled["aami_class"])
+        for method, fit in CONFORMAL_METHODS.items():
+            refit = dict(
+                zip(CLASS_NAMES, fit(proba, y, config.conformal.alpha).tolist(), strict=True)
+            )
+            check(f"{name} {method} thresholds", thresholds[name][method], refit)
+        groups = scaled["record"].to_numpy()
+        counts = resample_counts(len(np.unique(groups)), 10, ev.bootstrap_seed)
+        rows, _ = uncertainty.conformal_rows(
+            proba, y, groups, counts, thresholds[name], ev.interval_level
+        )
+        for row in rows:
+            frozen = frozen_sets[
+                (frozen_sets["pipeline"] == pipeline) & (frozen_sets["method"] == row["method"])
+            ].iloc[0]
+            for column in DS1_CHECK_COLUMNS:
+                value = row[column]
+                text = str(int(value)) if column == "n_beats" else f"{value:.4f}"
+                check(f"{name} {row['method']} {column}", frozen[column], text)
+            q = np.array([thresholds[name][row["method"]][c] for c in CLASS_NAMES])
+            old = set_summary(prediction_sets(proba, q), y)
+            gap = max(abs(old[c] - row[c]) for c in DS1_CHECK_COLUMNS)
+            check(f"{name} {row['method']} largest gap to set_summary", "<= 1e-12", gap <= 1e-12)
+
+    features = load_features(config)
+    central = central_crop(load_windows(config, features, "causal"), sig.shift_margin)
+    half_width = round(config.morphology.qrs_half_width_ms * sig.fs / 1000)
+    signals = beat_signals(features, central, sig.window_before, half_width)
+    fitted = json.loads((RESULTS_DIR / "ood_bands.json").read_text(encoding="utf-8"))
+    bands, x = uncertainty.bands_and_threshold(fitted)
+    refit = fit_bands(signals, ood.lower_percentile, ood.upper_percentile)
+    check("ood bands", fitted["bands"], refit.to_dict(orient="index"))
+    records = features["record"].astype(str)
+    loro = leave_one_record_out_shares(signals, records, ood.lower_percentile, ood.upper_percentile)
+    check("ood record threshold x", x, record_threshold(loro, ood.record_percentile))
+    table = pd.concat(
+        [features[["record", "subject"]].astype(str).reset_index(drop=True), signals], axis=1
+    )
+    reproduced = uncertainty.ood_records(table, bands, x).set_index("record")
+    frozen_records = pd.read_csv(RESULTS_DIR / "ood_ds1_records.csv", dtype=str).set_index("record")
+    for record, row in frozen_records.iterrows():
+        share = reproduced.loc[record, "share_out_of_range"]
+        check(
+            f"ood record {record} in-sample share",
+            row["share_out_of_range_in_sample"],
+            f"{share:.4f}",
+        )
+        check(f"ood record {record} flagged", row["flagged"], str(bool(loro[record] > x)))
+
+    result = pd.DataFrame(checks)
+    result["match"] = [
+        (f == r) if not isinstance(r, bool) else r
+        for f, r in zip(result["frozen"], result["reproduced"], strict=True)
+    ]
+    uncertainty.OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = uncertainty.OUT_DIR / "ds1_check.csv"
+    with start_run(config, "uncertainty-ds1-check") as run:
+        mlflow.set_tag("evaluation", "DS1 only")
+        result.assign(mlflow_run_id=run.info.run_id).to_csv(path, index=False, lineterminator="\n")
+        mlflow.log_artifact(str(path))
+        mlflow.log_metric("n_mismatches", int((~result["match"]).sum()))
+    print(result[~result["match"]].to_string() if not result["match"].all() else "all match")
+    print(
+        f"{int(result['match'].sum())} of {len(result)} checks match; MLflow run {run.info.run_id}"
+    )
+    if not result["match"].all():
+        raise SystemExit("the DS1 check does not reproduce the frozen DS1 tables")
+
+
 def run_power_check(config: Config | None = None) -> None:
     """H2 power check on DS1 OOF: width of the paired record-bootstrap CI of GBM - CNN macro-F1."""
     config = config or load_config()
@@ -737,6 +837,10 @@ def main(argv: list[str] | None = None) -> None:
         "--force", action="store_true", help="re-run once after a bug fix (both runs are reported)"
     )
     stages.add_parser("final-report", help="analysis tables and figures from the saved final run")
+    unc = stages.add_parser(
+        "uncertainty", help="conformal sets and OOD flags on the saved final run"
+    )
+    unc.add_argument("--ds1-check", action="store_true", help="reproduce the frozen DS1 tables")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -766,6 +870,11 @@ def main(argv: list[str] | None = None) -> None:
         run_final_eval(mode, force=args.force)
     elif args.stage == "final-report":
         run_final_report()
+    elif args.stage == "uncertainty":
+        if args.ds1_check:
+            run_uncertainty_ds1_check()
+        else:
+            uncertainty.run_uncertainty()
 
 
 if __name__ == "__main__":

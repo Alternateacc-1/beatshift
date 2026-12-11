@@ -137,6 +137,55 @@ uv run python -m ecg final-eval
 uv run python -m ecg final-report
 uv run python -m ecg uncertainty --ds1-check
 uv run python -m ecg uncertainty
+uv run python -m ecg export
+uv run python -m ecg ood-window-check
+uv run python -m ecg benchmark
 ```
 
 `final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `conformal` and `ood` fit the prediction-set thresholds and the out-of-range bands on DS1; `uncertainty` applies them to the saved outputs of the final run, and `--ds1-check` first confirms that the same code reproduces the DS1 values. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+
+`export` checks the 15 frozen causal CNNs against the pre-registration hashes and writes them, with their RR scalers and temperature, as one ONNX graph (`models/ecg_cnn_causal_v1/`). `ood-window-check` looks at how the out-of-range rule behaves on 100-beat runs of DS1, and `benchmark` measures model size, latency and memory.
+
+## Run the API
+
+The service classifies the beats of an uploaded single-lead strip with the causal CNN. It is a research demo, not a medical device. What the model is for, how well it does and where it fails: [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
+
+```powershell
+. .\scripts\env.ps1
+uv sync
+uv run uvicorn ecg.api.app:app --port 8000
+```
+
+Or with Docker (the image holds only the serving dependencies, no PyTorch):
+
+```powershell
+docker build -f docker/Dockerfile -t ecg-api .
+docker run -p 8000:8000 ecg-api
+```
+
+Then, from another shell:
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/v1/analyze -F files=@tests/fixtures/golden_mitdb_201.npy -F fs=360 -F units=mV
+```
+
+- **Input:** one `.npy` or one-column `.csv` file in mV with `fs` (100 to 1000 Hz, resampled to 360 Hz) and `units=mV`, or a WFDB `.hea` plus `.dat` pair, from which the lead is picked by name (`MLII`, then `II`, or the one given as `lead`). At most 20 MB and 30 minutes. NaN values or a flat line give a 422.
+- **Output:** for each beat, its sample and time, the label (N, S, V or F), the calibrated probabilities, a conformal prediction set (always empty or one class) and a `low_confidence` flag; plus class counts, the share of out-of-range beats, notes, the model version, the latency and a disclaimer. Beats in the first 7 s of a strip are never classified.
+- `GET /health` and `GET /version` (model and commit hashes, headline metrics). Interactive docs at `/docs`.
+- Each request writes one JSON log line with sizes and timings, never the signal.
+
+### Size and speed
+
+On the development laptop's CPU (`results/benchmark.csv`, `python -m ecg benchmark`). Both models are the 15-member causal ensembles; the time for a strip covers the whole path (XQRS, features, model).
+
+| | Causal CNN (served) | Causal GBM |
+|---|---|---|
+| Size | 427,740 parameters (15 x 28,516); ONNX file 1.8 MB | 9,552 trees, 142,557 leaves; 16.5 MB of model files |
+| Model only, one beat (median / 95th percentile) | 0.92 / 1.19 ms | 22.2 / 23.3 ms |
+| 30-minute DS1 record 101 (1,854 beats) | 6.2 s | 5.2 s |
+| 30-minute DS1 record 215 (3,337 beats, the most in DS1) | 17.9 s | 16.5 s |
+| 30 minutes at 220 bpm, synthetic (6,572 beats) | 72.3 s | 69.0 s |
+| 30 minutes of Gaussian noise (5,085 detections) | 42.2 s | 40.0 s |
+| Peak memory, serving record 101 in a fresh process with only the serving packages | 350 MB | 203 MB |
+
+Almost all of a strip's time goes into the features, not the model: the template-correlation feature compares each beat with the median of all earlier beats of the strip, so the time grows with the square of the number of beats.

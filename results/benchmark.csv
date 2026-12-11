@@ -1,0 +1,18 @@
+model,measure,value,strip,n_beats,p50_ms,p95_ms,machine,mlflow_run_id
+cnn_causal,parameters,427740.00,,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,file_kb,1779.00,,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,trees,9552.00,,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,leaves,142557.00,,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,file_kb,16534.57,,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,latency_per_beat,,,1.00,0.92,1.19,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,latency_per_beat,,,1.00,22.17,23.31,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,latency_per_30min_strip,,ds1_101,1854.00,6167.36,6212.45,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,latency_per_30min_strip,,ds1_101,1854.00,5201.34,5219.81,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,latency_per_30min_strip,,ds1_215,3337.00,17909.38,17909.38,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,latency_per_30min_strip,,ds1_215,3337.00,16541.43,16541.43,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,latency_per_30min_strip,,synthetic_220bpm,6572.00,72257.07,72257.07,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,latency_per_30min_strip,,synthetic_220bpm,6572.00,68950.95,68950.95,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,latency_per_30min_strip,,noise,5085.00,42163.27,42163.27,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,latency_per_30min_strip,,noise,5085.00,39974.99,39974.99,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+cnn_causal,peak_memory_mb,349.61,ds1_101,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6
+gbm_causal,peak_memory_mb,203.29,ds1_101,,,,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 logical CPUs)",1f163c0ba82c4604b7b473c80d63f8b6

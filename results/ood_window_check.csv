@@ -1,0 +1,3 @@
+beats,n_beats,n_records,n_runs,run_flag_rate,records_with_a_flagged_run,record_run_flag_rate_min,record_run_flag_rate_median,record_run_flag_rate_max,n_records_flagged,record_flag_rate,record_threshold_x,evaluation,mlflow_run_id
+reference,50797,22,497,0.1288,9,0.0000,0.0000,1.0000,2,0.0909,0.2193,"DS1 only: runs of 100 consecutive beats, each beat against leave-one-record-out bands",0cf158bc5ef74bcfa6fd119ac6132662
+detected,50788,22,496,0.1512,10,0.0000,0.0000,1.0000,2,0.0909,0.2193,"DS1 only: runs of 100 consecutive beats, each beat against leave-one-record-out bands",0cf158bc5ef74bcfa6fd119ac6132662

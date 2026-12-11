@@ -257,3 +257,47 @@ def ood_share_figure(shares: dict, threshold: float, path) -> None:
     ax.set(ylabel="share of beats out of range", ylim=(0, 1.02))
     ax.legend(fontsize=8)
     _save_figure(fig, path)
+
+
+def h3_figure(table, verdict_k: int, note: str, path) -> None:
+    """Macro-F1 against the number of labelled patient beats, with and without record 232.
+
+    table has set, model, k, macro_f1, macro_f1_ci_low and macro_f1_ci_high columns, with
+    the sets "ds2" (solid, with its interval band) and "ds2_no232" (dashed).
+    """
+    k_values = sorted(table["k"].unique())
+    # Even spacing: the k values grow roughly geometrically.
+    position = {k: i for i, k in enumerate(k_values)}
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    for model, part in table.groupby("model", sort=False):
+        full = part[part["set"] == "ds2"].sort_values("k")
+        x = full["k"].map(position)
+        line = ax.plot(x, full["macro_f1"], marker="o", label=f"{model.upper()}, DS2")[0]
+        ax.fill_between(
+            x, full["macro_f1_ci_low"], full["macro_f1_ci_high"], color=line.get_color(), alpha=0.15
+        )
+        without = part[part["set"] == "ds2_no232"].sort_values("k")
+        ax.plot(
+            without["k"].map(position),
+            without["macro_f1"],
+            color=line.get_color(),
+            linestyle="--",
+            marker=".",
+            label=f"{model.upper()}, DS2 without 232",
+        )
+    ax.axvline(position[verdict_k], color="grey", linestyle=":", linewidth=1)
+    ax.text(position[verdict_k], 0.99, f" registered k = {verdict_k}", va="top", fontsize=8)
+    labels = [str(k) for k in k_values]
+    labels[-1] = f"{k_values[-1]}\n(all up to\nminute 5)"
+    ax.set_xticks(range(len(k_values)), labels)
+    ax.set(
+        xlabel="labelled beats from the patient's first 5 minutes (k)",
+        ylabel="macro-F1 on beats after minute 5",
+        ylim=(0.4, 1.0),
+    )
+    ax.legend(fontsize=8, loc="lower right")
+    fig.text(0.5, 0.005, note, ha="center", va="bottom", fontsize=7.5, wrap=True)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=120)
+    plt.close(fig)

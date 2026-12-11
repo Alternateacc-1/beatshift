@@ -936,6 +936,10 @@ def main(argv: list[str] | None = None) -> None:
     h3.add_argument(
         "--dry-run", action="store_true", help="same code on three held-out DS1 records only"
     )
+    stages.add_parser(
+        "h3-breakdown", help="per-class F1 and the gain without record 232, from saved H3 output"
+    )
+    stages.add_parser("h3-figure", help="macro-F1 against k, from the saved H3 breakdown table")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -987,6 +991,14 @@ def main(argv: list[str] | None = None) -> None:
         config = load_config()
         features = load_features(config)
         run_h3(features, load_windows(config, features, "causal"), args.dry_run, config)
+    elif args.stage == "h3-breakdown":
+        from ecg.h3_breakdown import run_h3_breakdown
+
+        run_h3_breakdown()
+    elif args.stage == "h3-figure":
+        from ecg.h3_breakdown import run_h3_figure
+
+        run_h3_figure()
 
 
 if __name__ == "__main__":

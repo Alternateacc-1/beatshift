@@ -1,0 +1,10 @@
+# Send only what the image needs to the Docker build.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!configs/
+!models/ecg_cnn_causal_v1/model.onnx
+!models/ecg_cnn_causal_v1/metadata.json
+**/__pycache__

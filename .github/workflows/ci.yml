@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # test_final_eval and test_frozen_code read the frozen commits from git history.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.13"
+      - name: Install (CPU torch on Linux)
+        run: uv sync --frozen
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests (no PhysioNet data in CI; DS2 and INCART are never run here)
+        run: uv run pytest -q -m "not data"
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f docker/Dockerfile -t ecg-api .
+      - name: Image size
+        run: docker image inspect ecg-api --format '{{.Size}}' | awk '{printf "%.0f MB\n", $1 / 1e6}'
+      - name: Start
+        run: docker run -d --name api -p 8000:8000 ecg-api
+      - name: Health
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Golden snippet
+        run: |
+          curl -fsS -X POST http://127.0.0.1:8000/v1/analyze \
+            -F files=@tests/fixtures/golden_mitdb_201.npy -F fs=360 -F units=mV \
+            -o response.json
+          python3 - <<'EOF'
+          import json
+          got = [b["label"] for b in json.load(open("response.json"))["beats"]]
+          expected = json.load(open("tests/fixtures/golden.json"))["mitdb_201"]["label"]
+          assert got == expected, (got, expected)
+          print(f"{len(got)} beats match the golden labels")
+          EOF
+      - name: Container logs
+        if: always()
+        run: docker logs api

@@ -932,6 +932,10 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser(
         "ood-window-check", help="out-of-range rule on 100-beat runs of DS1 (reference and XQRS)"
     )
+    h3 = stages.add_parser("h3", help="H3: a few labelled beats per patient (phase 6)")
+    h3.add_argument(
+        "--dry-run", action="store_true", help="same code on three held-out DS1 records only"
+    )
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -977,6 +981,12 @@ def main(argv: list[str] | None = None) -> None:
         from ecg.benchmark import run_benchmark
 
         run_benchmark()
+    elif args.stage == "h3":
+        from ecg.h3 import run_h3
+
+        config = load_config()
+        features = load_features(config)
+        run_h3(features, load_windows(config, features, "causal"), args.dry_run, config)
 
 
 if __name__ == "__main__":

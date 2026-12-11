@@ -21,6 +21,7 @@ ALLOWED = {
     "data/splits.py",  # defines DS2
     "final_eval.py",  # the one-time evaluation
     "final_report.py",  # tables and figures from the saved final-evaluation outputs
+    "h3.py",  # H3 on the saved final-run DS2 outputs (phase 6)
     "uncertainty.py",  # conformal sets and OOD flags on the saved final-evaluation outputs
 }
 

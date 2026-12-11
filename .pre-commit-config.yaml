@@ -4,6 +4,8 @@ repos:
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=1024"]
+        # The served ONNX ensemble (15 members, about 1.8 MB) is the one large file tracked.
+        exclude: ^models/ecg_cnn_causal_v1/model\.onnx$
       - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit

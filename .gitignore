@@ -1,6 +1,5 @@
 .venv/
 /data/
-/models/
 mlruns/
 mlartifacts/
 __pycache__/
@@ -16,3 +15,9 @@ results/tmp/
 *.pth
 *.ckpt
 *.onnx
+# Only the served model is tracked: its ONNX file and metadata. The CV models stay local.
+/models/*
+!/models/ecg_cnn_causal_v1/
+/models/ecg_cnn_causal_v1/*
+!/models/ecg_cnn_causal_v1/model.onnx
+!/models/ecg_cnn_causal_v1/metadata.json

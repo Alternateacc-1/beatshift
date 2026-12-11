@@ -50,6 +50,7 @@ from ecg.data.beats import assign_folds, class_counts, per_record_counts, record
 from ecg.data.download import VERSIONS, download_database, sha256_of, update_manifest
 from ecg.data.records import read_record, record_length
 from ecg.data.splits import DS1, DS2, parse_incart_patients, split_of, subject_of
+from ecg.eval_features import beat_features
 from ecg.features import RR_SETS, feature_columns, feature_settings_hash, record_features
 from ecg.final_eval import run_final_eval
 from ecg.final_report import run_final_report
@@ -64,6 +65,7 @@ from ecg.ood import (
     record_shares,
     record_threshold,
 )
+from ecg.ood_windows import loro_out_of_range, run_shares, summarise
 from ecg.plots import reliability_figure
 from ecg.preprocess import (
     PIPELINES,
@@ -75,6 +77,7 @@ from ecg.preprocess import (
     snap_radius,
     snap_shift_summary,
 )
+from ecg.rpeaks import detect_peaks
 from ecg.tracking import check_manifest, git_commit, start_run
 
 
@@ -751,6 +754,89 @@ def run_uncertainty_ds1_check(config: Config | None = None) -> None:
         raise SystemExit("the DS1 check does not reproduce the frozen DS1 tables")
 
 
+OOD_WINDOW_LABEL = (
+    "DS1 only: runs of 100 consecutive beats, each beat against leave-one-record-out bands"
+)
+
+
+def ds1_detected_signals(config: Config) -> tuple[pd.DataFrame, pd.Series]:
+    """OOD signals of the beats XQRS finds in every DS1 record, built as the API builds them."""
+    sig = config.signal
+    raw_dir = resolve_data_dir(config) / "raw"
+    half_width = round(config.morphology.qrs_half_width_ms * sig.fs / 1000)
+    parts, records = [], []
+    for record_id in DS1:
+        rec = read_record("mitdb", record_id, raw_dir, sig.fs)
+        peaks = detect_peaks(rec.signal, sig.fs)
+        table, windows, _ = beat_features(pd.DataFrame({"sample": peaks}), rec.signal, config)
+        central = central_crop(windows["causal"], sig.shift_margin)
+        parts.append(beat_signals(table, central, sig.window_before, half_width))
+        records.extend([record_id] * len(table))
+    return pd.concat(parts, ignore_index=True), pd.Series(records)
+
+
+def run_ood_window_check(config: Config | None = None) -> None:
+    """How often a 100-beat run of a DS1 record is flagged, on reference and XQRS beats."""
+    # Imported here so the other stages start without onnxruntime.
+    from ecg.api.inference import MIN_OUT_OF_RANGE_BEATS
+
+    config = config or load_config()
+    ood, sig = config.ood, config.signal
+    limit = json.loads((RESULTS_DIR / "ood_bands.json").read_text(encoding="utf-8"))[
+        "record_threshold_x"
+    ]
+    features = load_features(config)
+    central = central_crop(load_windows(config, features, "causal"), sig.shift_margin)
+    half_width = round(config.morphology.qrs_half_width_ms * sig.fs / 1000)
+    reference = beat_signals(features, central, sig.window_before, half_width)
+    ref_records = features["record"].astype(str).reset_index(drop=True)
+    detected, det_records = ds1_detected_signals(config)
+    bounds = (ood.lower_percentile, ood.upper_percentile)
+
+    rows, per_record = [], []
+    with start_run(config, "ood-window-check") as run:
+        mlflow.log_params({"run_beats": MIN_OUT_OF_RANGE_BEATS, "evaluation": OOD_WINDOW_LABEL})
+        for beats, signals, records in (
+            ("reference", reference, ref_records),
+            ("detected", detected, det_records),
+        ):
+            flags = loro_out_of_range(reference, ref_records, signals, records, *bounds)
+            shares = pd.Series(flags).groupby(records.to_numpy()).mean()
+            runs = run_shares(flags, records, MIN_OUT_OF_RANGE_BEATS)
+            summary = summarise(runs, shares, limit)
+            rows.append({"beats": beats, "n_beats": len(signals), **summary})
+            flagged = (runs["share"] > limit).groupby(runs["record"]).agg(["size", "sum"])
+            per_record.append(
+                pd.DataFrame(
+                    {
+                        "beats": beats,
+                        "n_beats": records.value_counts().sort_index(),
+                        "share_out_of_range_loro": shares,
+                        "record_flagged": shares > limit,
+                        "n_runs": flagged["size"],
+                        "n_runs_flagged": flagged["sum"],
+                    }
+                )
+            )
+            mlflow.log_metrics(
+                {
+                    f"{beats}_run_flag_rate": summary["run_flag_rate"],
+                    f"{beats}_record_flag_rate": summary["record_flag_rate"],
+                }
+            )
+        table = pd.DataFrame(rows).set_index("beats")
+        table["record_threshold_x"] = limit
+        table["evaluation"] = OOD_WINDOW_LABEL
+        table["mlflow_run_id"] = run.info.run_id
+        save_table(table, "ood_window_check.csv")
+        records_table = pd.concat(per_record)
+        records_table.index.name = "record"
+        records_table["mlflow_run_id"] = run.info.run_id
+        save_table(records_table, "ood_window_check_records.csv")
+    print(table.drop(columns=["evaluation", "mlflow_run_id"]).T)
+    print(f"ood-window-check: MLflow run {run.info.run_id}")
+
+
 def run_power_check(config: Config | None = None) -> None:
     """H2 power check on DS1 OOF: width of the paired record-bootstrap CI of GBM - CNN macro-F1."""
     config = config or load_config()
@@ -841,6 +927,11 @@ def main(argv: list[str] | None = None) -> None:
         "uncertainty", help="conformal sets and OOD flags on the saved final run"
     )
     unc.add_argument("--ds1-check", action="store_true", help="reproduce the frozen DS1 tables")
+    stages.add_parser("export", help="export the causal CNN ensemble to ONNX with metadata")
+    stages.add_parser("benchmark", help="size, CPU latency and peak memory of the CNN and GBM")
+    stages.add_parser(
+        "ood-window-check", help="out-of-range rule on 100-beat runs of DS1 (reference and XQRS)"
+    )
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -875,6 +966,17 @@ def main(argv: list[str] | None = None) -> None:
             run_uncertainty_ds1_check()
         else:
             uncertainty.run_uncertainty()
+    elif args.stage == "export":
+        # torch and onnxruntime are imported here so the other stages start without them.
+        from ecg.export import run_export
+
+        run_export()
+    elif args.stage == "ood-window-check":
+        run_ood_window_check()
+    elif args.stage == "benchmark":
+        from ecg.benchmark import run_benchmark
+
+        run_benchmark()
 
 
 if __name__ == "__main__":

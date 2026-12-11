@@ -230,6 +230,78 @@ What it shows:
 
 None of these errors comes from a broken input: the beats are well centred, and the windows are clean apart from the noise cases above. The model is confidently wrong when a single beat, with its timing, really does look like the wrong class.
 
+## Uncertainty and shift (descriptive)
+
+These numbers come from `python -m ecg uncertainty` (MLflow run `e645b9311f8e46d09783966622452b1a`), as registered in the pre-registration ("Uncertainty and distribution shift") and clarified in its Deviations point 13, which was committed and pushed before any of them was computed. The stage reads only the saved outputs of the final run, each checked against its SHA-256 in `results/final/run.json`, and the two DS1-fitted files. Nothing was refitted and no new prediction was made. The same code run on DS1 (`python -m ecg uncertainty --ds1-check`, MLflow run `6f0e1f52df9545b18ad294f2fb998281`) reproduces the frozen DS1 thresholds, bands and tables exactly. Two descriptive additions were made after the first phase 7 results had been seen, during review: the split of missed beats into empty and wrong single-class sets, and the per-class numbers at the registered abstain point. Neither is registered, and neither changes a registered number.
+
+All of this is descriptive. Split conformal prediction promises coverage only for beats exchangeable with the calibration beats (DS1 out-of-fold). New patients and a new hospital are not, so no number below is a guarantee.
+
+### Conformal prediction sets
+
+Target coverage is 0.90. Marginal LAC (one threshold for all classes) is primary; Mondrian LAC (one threshold per class) is secondary.
+
+| Set | Model | Method | Coverage [95 % CI] | N | S | V | F | Mean set size | Multi-class sets |
+|---|---|---|---|---|---|---|---|---|---|
+| DS2 | causal CNN | marginal | 0.913 [0.846, 0.962] | 0.956 | 0.124 | 0.882 | 0.000 | 0.94 | 0 % |
+| DS2 | causal CNN | Mondrian | 0.938 [0.894, 0.976] | 0.932 | 1.000 | 0.984 | 1.000 | 2.76 | 99.5 % |
+| DS2 | offline CNN | marginal | 0.868 [0.790, 0.932] | 0.917 | 0.038 | 0.774 | 0.000 | 0.89 | 0 % |
+| DS2 | offline CNN | Mondrian | 0.896 [0.823, 0.955] | 0.887 | 0.999 | 0.945 | 0.992 | 2.62 | 97.5 % |
+| DS2 without 202 | causal CNN | marginal | 0.921 [0.852, 0.970] | 0.967 | 0.120 | 0.882 | 0.000 | 0.95 | 0 % |
+| DS2 without 202 | offline CNN | marginal | 0.874 [0.792, 0.941] | 0.925 | 0.039 | 0.773 | 0.000 | 0.90 | 0 % |
+| INCART | causal CNN | marginal | 0.941 [0.910, 0.966] | 0.970 | 0.492 | 0.771 | 0.000 | 0.95 | 0 % |
+| INCART | causal CNN | Mondrian | 0.951 [0.919, 0.972] | 0.950 | 1.000 | 0.954 | 0.986 | 2.69 | 99.3 % |
+| INCART | offline CNN | marginal | 0.871 [0.802, 0.926] | 0.901 | 0.180 | 0.720 | 0.000 | 0.88 | 0 % |
+| INCART | offline CNN | Mondrian | 0.876 [0.795, 0.936] | 0.870 | 1.000 | 0.914 | 0.991 | 2.54 | 95.6 % |
+
+The Mondrian rows for DS2 without 202 are in `results/uncertainty/conformal.csv`.
+
+- **Marginal coverage is carried by N beats.** The causal CNN reaches 0.913 on DS2 and 0.941 on INCART, but S coverage is 0.12 and 0.49 and F coverage is 0 on both. Marginal sets give no per-class guarantee, and these numbers show why that matters: almost 9 in 10 beats are N.
+- **The offline CNN is below 0.90 on both test sets** (0.868 and 0.871).
+- **INCART's higher coverage is not evidence of generalisation.** As for the main scores, the two test sets differ in class mix and in how hard their ectopic beats are.
+- **Mondrian sets reach their S and F coverage only by being uninformative.** 99.3–99.5 % of causal CNN sets and 95.6–97.5 % of offline CNN sets hold more than one class, with a mean size of 2.5–2.8 of the 4 classes. This was already visible on DS1, which is why marginal LAC was registered as primary.
+- **Coverage varies widely between patients.** For the causal CNN with marginal sets, the median record (DS2) or patient (INCART) is covered at 0.98 and 0.97, but the worst unit is far lower: DS2 record 232 at 0.25 (its S beats, see "Error analysis") and INCART patient P31 at 0.51. The full per-unit values are in `results/uncertainty/coverage_by_unit.csv` and `reports/figures/coverage_by_unit.png`.
+
+**What happens to the S beats that are missed** (added at review, not registered). With marginal sets, a missed beat either has an empty set (it is flagged as low-confidence) or holds a single wrong class (it is not flagged). For the true S beats, causal CNN:
+
+| Set | Covered | Empty set (flagged) | Wrong single class (not flagged) |
+|---|---|---|---|
+| DS2 | 0.124 [0.032, 0.546] | 0.618 [0.343, 0.679] | 0.258 [0.094, 0.403] |
+| INCART | 0.492 [0.091, 0.636] | 0.380 [0.245, 0.682] | 0.127 [0.080, 0.403] |
+
+So most missed S beats are flagged: 71 % of DS2's missed S beats (0.618 of 0.876) and 75 % of INCART's (0.380 of 0.508). Still, a quarter of DS2's S beats (0.258) get a single wrong class, which means a confident wrong answer. The offline CNN flags more of its misses (DS2: 0.783 empty, 0.179 wrong single class).
+
+### Abstaining on low-confidence beats
+
+A beat is low-confidence when its marginal set does not hold exactly one class. At that registered point, macro-F1 on the beats that are kept:
+
+| Set | Model | Abstained [95 % CI] | Macro-F1, all beats | Macro-F1, kept beats [95 % CI] |
+|---|---|---|---|---|
+| DS2 | causal CNN | 6.2 % [2.6, 11.2] | 0.582 | 0.583 [0.532, 0.641] |
+| DS2 | offline CNN | 11.2 % [5.5, 18.2] | 0.594 | 0.544 [0.485, 0.630] |
+| INCART | causal CNN | 5.1 % [2.8, 8.1] | 0.615 | 0.682 [0.517, 0.716] |
+| INCART | offline CNN | 12.4 % [7.0, 19.3] | 0.643 | 0.693 [0.512, 0.727] |
+
+On DS2, macro-F1 on the kept beats is unchanged for the causal CNN and lower for the offline CNN; on INCART it is higher for both. There is no paired interval for these changes, and each kept-beat interval contains the all-beats value, so they are descriptive only.
+
+Per class (added at review, not registered; `results/uncertainty/abstain.csv`), the DS2 change comes from S. Abstaining removes many correct S predictions: of the 1,131 true S beats the causal CNN abstains on, 503 had been predicted S (offline CNN: 752 of 1,433). S-F1 falls from 0.430 to 0.368 for the causal CNN and from 0.476 to 0.221 for the offline CNN, while V-F1 rises (0.923 to 0.979 causal). On INCART, S-F1 rises (causal 0.545 to 0.763).
+
+`reports/figures/abstain_curve.png` shows the same quantity for cutoffs on the top probability from 0.25 to 0.99. Only the marked point carries the conformal guarantee, and only on data exchangeable with DS1. At very high cutoffs a whole class can disappear from the kept beats (from cutoff 0.98 for the causal CNN on DS2). Macro-F1 is then the mean over the classes left, so it rises for that reason alone. That part of each curve is drawn dashed (added at review).
+
+### Out-of-range beats (the OOD flag)
+
+A beat is out of range when any of four signals (RR interval, amplitude scale, R amplitude, noise) falls outside the 0.5–99.5 percentile band of the DS1 beats. A record is flagged when more than X = 0.219 of its beats are out of range.
+
+| Set | Records flagged | Record flag rate [95 % CI] | Beats out of range |
+|---|---|---|---|
+| DS1 (leave-one-record-out) | 2 of 22 | 0.091 | — |
+| DS2 | 3 of 22 | 0.136 [0.000, 0.273] | 10.1 % |
+| DS2 without 202 | 3 of 21 | 0.143 [0.000, 0.286] | 10.5 % |
+| INCART | 14 of 75 (6 of 32 patients) | 0.187 [0.088, 0.293] | 13.6 % |
+
+- **No evidence that the flag fires more often on INCART.** The INCART − DS2 difference in record flag rate is 0.05 [−0.14, 0.22].
+- **What triggers it.** On DS2: amplitude scale (213, 233) and RR interval (231). On INCART, the signal most often outside its band is the R amplitude (8 of 14 flagged records), then amplitude scale and noise (3 each). These are out-of-range beats on simple signals. They are not a validated detector of distribution shift.
+- **Flagged and unflagged records.** Macro-F1 is lower on the flagged records (causal CNN: DS2 0.547 vs 0.580; INCART 0.439 vs 0.638). This is descriptive only: there are no intervals, few flagged records, and a different class mix (INCART flagged records have 0.2 % S beats, the others 1.3 %; DS2 0.5 % and 4.3 %; `results/uncertainty/ood_by_flag.csv`). It does not show that the flag predicts errors.
+
 ## Files
 
 | What | Where |
@@ -241,4 +313,5 @@ None of these errors comes from a broken input: the beats are well centred, and 
 | Edge and scale drops, Q beats, calibration bins | `results/final/drops.csv`, `results/final/q_beats.csv`, `results/final/reliability.csv` |
 | Run record (hashes, seeds, commit, beat counts) | `results/final/run.json` |
 | Error analysis tables | `results/analysis/` |
+| Conformal sets, abstain curve, OOD flags, DS1 check | `results/uncertainty/` |
 | Figures | `reports/figures/` |

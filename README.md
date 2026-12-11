@@ -65,6 +65,9 @@ What the test sets show:
   - Record 232 holds 75 % of DS2's S beats. Its S beats are early relative to the recent beats but not relative to the record's median interval, because they make up most of the record.
   - The GBM's S sensitivity is 0.14 on DS2 and 0.55 without 232. The offline CNN catches 40 % of 232's S beats.
 - **Detected R peaks (XQRS) instead of annotated ones change DS2 macro-F1 by −0.005 to −0.011.**
+- **Where the causal CNN's conformal sets reach their 0.90 target, they do so through N beats.** With one threshold for all classes, it covers 0.913 of DS2 beats and 0.941 of INCART beats, but S beats only 0.12 and 0.49 and F beats not at all; its worst units are DS2 record 232 (0.25) and INCART patient P31 (0.51). The offline CNN stays below 0.90 on both (0.868, 0.871). Coverage on new patients is not guaranteed, and these numbers are descriptive.
+- **Abstaining on low-confidence beats (causal CNN): macro-F1 on the kept beats is higher on INCART (0.682 vs 0.615 on all beats) and unchanged on DS2 (0.583 vs 0.582).** Descriptive, with no paired interval.
+- **The out-of-range flag gives no evidence of firing more on the external hospital.** It flags 3 of 22 DS2 records and 14 of 75 INCART records; the difference in flag rate is 0.05 [−0.14, 0.22].
 - **The GBM result is consistent with the closest prior work.** Alforja & Aban (medRxiv 2026) report DS2 macro-F1 0.58 (record bootstrap 0.49–0.67) for gradient-boosted trees, and 0.63 without record 232. Their 0.58 lies inside our interval, and without 232 the two are 0.63 and 0.606. Most of the gap is F: their F-F1 is 0.20, ours 0.
 
 ## Development results (DS1 only)
@@ -128,8 +131,12 @@ uv run python -m ecg cv --model cnn --pipeline causal
 uv run python -m ecg cv --model cnn --pipeline offline --no-augment
 uv run python -m ecg calibrate
 uv run python -m ecg power-check
+uv run python -m ecg conformal
+uv run python -m ecg ood
 uv run python -m ecg final-eval
 uv run python -m ecg final-report
+uv run python -m ecg uncertainty --ds1-check
+uv run python -m ecg uncertainty
 ```
 
-`final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+`final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `conformal` and `ood` fit the prediction-set thresholds and the out-of-range bands on DS1; `uncertainty` applies them to the saved outputs of the final run, and `--ds1-check` first confirms that the same code reproduces the DS1 values. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.

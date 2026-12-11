@@ -1,0 +1,95 @@
+quantity,frozen,reproduced,match,mlflow_run_id
+cnn_causal mondrian thresholds,"{'N': 0.3231231725304955, 'S': 0.9987190840705974, 'V': 0.777710962888234, 'F': 0.9930838534438072}","{np.str_('N'): 0.3231231725304955, np.str_('S'): 0.9987190840705974, np.str_('V'): 0.777710962888234, np.str_('F'): 0.9930838534438072}",True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal thresholds,"{'N': 0.4168758593813279, 'S': 0.4168758593813279, 'V': 0.4168758593813279, 'F': 0.4168758593813279}","{np.str_('N'): 0.4168758593813279, np.str_('S'): 0.4168758593813279, np.str_('V'): 0.4168758593813279, np.str_('F'): 0.4168758593813279}",True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal n_beats,50789,50789,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal coverage,0.9000,0.9000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal coverage_N,0.9386,0.9386,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal coverage_S,0.1516,0.1516,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal coverage_V,0.7184,0.7184,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal coverage_F,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal mean_set_size,0.9430,0.9430,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal share_empty,0.0570,0.0570,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal share_singleton,0.9430,0.9430,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal share_multi,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal marginal largest gap to set_summary,<= 1e-12,True,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian n_beats,50789,50789,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian coverage,0.9001,0.9001,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian coverage_N,0.9000,0.9000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian coverage_S,0.9014,0.9014,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian coverage_V,0.9004,0.9004,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian coverage_F,0.9031,0.9031,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian mean_set_size,2.3831,2.3831,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian share_empty,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian share_singleton,0.0757,0.0757,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian share_multi,0.9243,0.9243,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_causal mondrian largest gap to set_summary,<= 1e-12,True,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian thresholds,"{'N': 0.21584669992491368, 'S': 0.9981222507651215, 'V': 0.6814378091421769, 'F': 0.9945743281768725}","{np.str_('N'): 0.21584669992491368, np.str_('S'): 0.9981222507651215, np.str_('V'): 0.6814378091421769, np.str_('F'): 0.9945743281768725}",True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal thresholds,"{'N': 0.2942132721894106, 'S': 0.2942132721894106, 'V': 0.2942132721894106, 'F': 0.2942132721894106}","{np.str_('N'): 0.2942132721894106, np.str_('S'): 0.2942132721894106, np.str_('V'): 0.2942132721894106, np.str_('F'): 0.2942132721894106}",True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal n_beats,50789,50789,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal coverage,0.9000,0.9000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal coverage_N,0.9404,0.9404,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal coverage_S,0.1050,0.1050,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal coverage_V,0.7091,0.7091,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal coverage_F,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal mean_set_size,0.9313,0.9313,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal share_empty,0.0687,0.0687,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal share_singleton,0.9313,0.9313,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal share_multi,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline marginal largest gap to set_summary,<= 1e-12,True,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian n_beats,50789,50789,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian coverage,0.9001,0.9001,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian coverage_N,0.9000,0.9000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian coverage_S,0.9014,0.9014,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian coverage_V,0.9004,0.9004,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian coverage_F,0.9031,0.9031,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian mean_set_size,2.4456,2.4456,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian share_empty,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian share_singleton,0.0936,0.0936,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian share_multi,0.9064,0.9064,True,6f0e1f52df9545b18ad294f2fb998281
+cnn_offline mondrian largest gap to set_summary,<= 1e-12,True,True,6f0e1f52df9545b18ad294f2fb998281
+ood bands,"{'causal_rr_prev': {'low': 0.35, 'high': 1.4194444444444445}, 'causal_scale_mv': {'low': 0.02641466073648996, 'high': 0.29015686456971007}, 'causal_r_amp': {'low': -16.53712485108074, 'high': 48.60051293539394}, 'noise_index': {'low': 0.02011643435806036, 'high': 0.22714286357164234}}","{'causal_rr_prev': {'low': 0.35, 'high': 1.4194444444444445}, 'causal_scale_mv': {'low': 0.02641466073648996, 'high': 0.29015686456971007}, 'causal_r_amp': {'low': -16.53712485108074, 'high': 48.60051293539394}, 'noise_index': {'low': 0.02011643435806036, 'high': 0.22714286357164234}}",True,6f0e1f52df9545b18ad294f2fb998281
+ood record threshold x,0.21933445863777962,0.21933445863777962,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 101 in-sample share,0.0081,0.0081,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 101 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 106 in-sample share,0.0109,0.0109,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 106 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 108 in-sample share,0.0217,0.0217,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 108 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 109 in-sample share,0.0528,0.0528,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 109 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 112 in-sample share,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 112 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 114 in-sample share,0.1197,0.1197,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 114 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 115 in-sample share,0.0524,0.0524,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 115 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 116 in-sample share,0.0112,0.0112,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 116 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 118 in-sample share,0.0384,0.0384,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 118 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 119 in-sample share,0.0157,0.0157,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 119 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 122 in-sample share,0.0000,0.0000,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 122 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 124 in-sample share,0.0180,0.0180,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 124 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 201 in-sample share,0.0681,0.0681,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 201 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 203 in-sample share,0.1096,0.1096,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 203 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 205 in-sample share,0.1153,0.1153,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 205 flagged,True,True,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 207 in-sample share,0.1274,0.1274,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 207 flagged,True,True,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 208 in-sample share,0.0078,0.0078,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 208 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 209 in-sample share,0.0160,0.0160,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 209 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 215 in-sample share,0.0087,0.0087,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 215 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 220 in-sample share,0.0005,0.0005,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 220 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 223 in-sample share,0.0208,0.0208,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 223 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 230 in-sample share,0.0076,0.0076,True,6f0e1f52df9545b18ad294f2fb998281
+ood record 230 flagged,False,False,True,6f0e1f52df9545b18ad294f2fb998281

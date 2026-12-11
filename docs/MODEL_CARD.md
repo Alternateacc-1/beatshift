@@ -84,6 +84,10 @@ DS2 and INCART rates were measured on reference beat positions (`results/uncerta
 - **Detection errors.** Missed or extra XQRS detections change the RR features of the neighbouring beats; on DS2, V sensitivity drops from 0.948 (reference beats) to 0.901 (XQRS beats).
 - **Different amplitude or lead.** Inputs not in mV, or from another lead, change the waveform the model sees.
 
+## Patient adaptation (research only)
+
+In the H3 study, adding a patient's first 100 labelled beats and fine-tuning the CNN's last layers raised DS2 macro-F1 by a small +0.029 [0.001, 0.046] for the causal CNN, almost all of it from one record (232); the retrained GBM gained +0.186 [0.019, 0.272]. The served model does not do this: it is the frozen CNN, unchanged, and it never learns from uploads (`docs/RESULTS.md`, "Patient adaptation (H3)").
+
 ## Serving limits
 
 Uploads up to 20 MB, sent with a Content-Length header; `fs` a whole number from 100 to 1000 Hz (resampled to 360 Hz); at most 30 minutes; no NaN; a strip whose peak-to-peak is below 0.01 mV is refused as a flat line. On the development laptop's CPU a typical 30-minute record (DS1 101, 1,854 beats) takes about 6 s and the worst case measured (30 minutes at 220 bpm, 6,572 beats) about 72 s, because one feature's cost grows with the square of the number of beats; the model itself takes about 1 ms per beat. Peak memory 350 MB. Details: `results/benchmark.csv`. The Docker image lets uvicorn handle at most 4 requests at once and answers 503 beyond that. There is no limit on time per request, so a worst-case strip holds a CPU core for over a minute.

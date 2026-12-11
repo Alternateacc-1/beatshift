@@ -302,6 +302,52 @@ A beat is out of range when any of four signals (RR interval, amplitude scale, R
 - **What triggers it.** On DS2: amplitude scale (213, 233) and RR interval (231). On INCART, the signal most often outside its band is the R amplitude (8 of 14 flagged records), then amplitude scale and noise (3 each). These are out-of-range beats on simple signals. They are not a validated detector of distribution shift.
 - **Flagged and unflagged records.** Macro-F1 is lower on the flagged records (causal CNN: DS2 0.547 vs 0.580; INCART 0.439 vs 0.638). This is descriptive only: there are no intervals, few flagged records, and a different class mix (INCART flagged records have 0.2 % S beats, the others 1.3 %; DS2 0.5 % and 4.3 %; `results/uncertainty/ood_by_flag.csv`). It does not show that the flag predicts errors.
 
+## Patient adaptation (H3)
+
+Registered question: does adding a patient's first k labelled beats (from the first 5 minutes, after the 7 s warm-up) to the DS1 training beats raise macro-F1 on that patient's beats after minute 5? The GBM is retrained (91 rounds, 3 seeds) and each causal CNN member's head is fine-tuned (20 epochs), with the patient's beats weighted 10 times. The run used the saved DS2 reference beats, the frozen temperatures and the DS2 bootstrap draws of the final evaluation (seed 0, 10,000 draws over records). The details were committed before any H3 number (pre-registration, Deviations, "H3 clarifications"). It ran once, at commit `74c58d6`, MLflow run `d8b356e8a0aa4718b75fb66e3c083734`.
+
+**Verdict (registered: standard DS2, k = 100, macro-F1 gain over k = 0, 95 % paired interval above 0):**
+
+| Model | Macro-F1 at k = 0 | at k = 100 | Gain [95 % CI] | Verdict |
+|---|---|---|---|---|
+| GBM, causal | 0.581 | 0.767 | +0.186 [0.019, 0.272] | supported |
+| CNN, causal | 0.620 | 0.649 | +0.029 [0.001, 0.046] | supported |
+
+F1 at k = 0 comes from the retrained and fine-tuned models on the beats after minute 5, so it is not the H1 number.
+
+Macro-F1 and S-F1 at every k (DS2, 22 records, 41,486 test beats; S-F1 has no verdict):
+
+| k | GBM macro-F1 | GBM gain | GBM S-F1 | CNN macro-F1 | CNN gain | CNN S-F1 |
+|---|---|---|---|---|---|---|
+| 0 | 0.581 [0.487, 0.636] | — | 0.200 | 0.620 [0.530, 0.656] | — | 0.564 |
+| 20 | 0.683 [0.567, 0.719] | +0.103 [0.006, 0.178] | 0.589 | 0.633 [0.533, 0.678] | +0.013 [−0.006, 0.024] | 0.610 |
+| 50 | 0.707 [0.575, 0.753] | +0.127 [0.001, 0.218] | 0.696 | 0.642 [0.536, 0.690] | +0.022 [−0.004, 0.037] | 0.645 |
+| 100 | 0.767 [0.580, 0.814] | +0.186 [0.019, 0.272] | 0.728 | 0.649 [0.543, 0.696] | +0.029 [0.001, 0.046] | 0.670 |
+| 250 | 0.831 [0.596, 0.881] | +0.251 [0.032, 0.338] | 0.756 | 0.694 [0.568, 0.739] | +0.074 [0.006, 0.094] | 0.698 |
+| 500 | 0.843 [0.598, 0.892] | +0.262 [0.033, 0.349] | 0.759 | 0.823 [0.574, 0.868] | +0.203 [0.010, 0.225] | 0.707 |
+
+- **k = 500 means "all labelled beats up to minute 5".** Many records have fewer than 500 scored beats in their first 5 minutes: the real k is 243–250 at k = 250 and 243–500 (median 360) at k = 500. At k ≤ 100 every record gave the full k (`results/h3/real_k.csv`).
+- **DS2 without record 202** (its patient's record 201 is in DS1; descriptive): the gain at k = 100 is +0.197 [0.021, 0.280] for the GBM and +0.031 [0.003, 0.049] for the CNN.
+- The S-F1 gain at k = 100 is +0.528 [0.024, 0.860] for the GBM and +0.106 [0.004, 0.166] for the CNN.
+
+**Where the gain comes from** (added at review, not registered; `results/analysis/h3_breakdown.csv`, MLflow `a2ad826ec64f4d478b841253194f4528`, computed from the saved H3 predictions without refitting). Pooled per-class F1 on DS2, and the macro-F1 gain without record 232 (its 21 records resampled with the same seed, as for DS2 without 202):
+
+| Model | k | N | S | V | F | Gain without 232 [95 % CI] |
+|---|---|---|---|---|---|---|
+| GBM | 0 | 0.961 | 0.200 | 0.937 | 0.224 | — |
+| GBM | 100 | 0.983 | 0.728 | 0.959 | 0.397 | +0.073 [0.011, 0.114] |
+| GBM | 500 | 0.985 | 0.759 | 0.965 | 0.663 | +0.147 [0.018, 0.204] |
+| CNN | 0 | 0.973 | 0.564 | 0.943 | 0.000 | — |
+| CNN | 100 | 0.977 | 0.670 | 0.947 | 0.000 | +0.008 [−0.000, 0.027] |
+| CNN | 500 | 0.982 | 0.707 | 0.959 | 0.643 | +0.178 [0.006, 0.215] |
+
+- **GBM.** Record 232 is the largest source: S-F1 rises from 0.200 to 0.728 at k = 100, and without 232 the gain falls from +0.186 to +0.073. Per record (`results/h3/per_record.csv`), the GBM's macro-F1 at k = 100 rises by 0.71 on 232, 0.24 on 233, 0.18 on 113, 0.10 on 105 and 0.08 on 111; 14 of the 22 records change by less than 0.02.
+- **CNN.** A small gain, which comes almost entirely from record 232 (+0.14 there; +0.07 on 219; 20 of 22 records change by less than 0.02). Without 232 the interval reaches 0.
+- **The CNN's jump at k = 500 is F.** F-F1 goes from 0 to 0.643, worth about +0.16 of the +0.203 macro-F1 gain. Record 213 holds 269 of DS2's 288 F test beats, so this rests on one patient; every F-F1 interval has a lower bound of 0.
+- The per-class and without-232 rows are descriptive. The word "supported" applies only to the two registered verdicts above.
+
+![Macro-F1 against the number of labelled beats](../reports/figures/h3_f1_vs_k.png)
+
 ## Files
 
 | What | Where |
@@ -314,4 +360,6 @@ A beat is out of range when any of four signals (RR interval, amplitude scale, R
 | Run record (hashes, seeds, commit, beat counts) | `results/final/run.json` |
 | Error analysis tables | `results/analysis/` |
 | Conformal sets, abstain curve, OOD flags, DS1 check | `results/uncertainty/` |
+| H3 scores, verdicts, per record, real k, run record | `results/h3/` |
+| H3 per-class breakdown (added at review) | `results/analysis/h3_breakdown.csv` |
 | Figures | `reports/figures/` |

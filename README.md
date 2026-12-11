@@ -51,7 +51,6 @@ Macro-F1 over N, S, V (pre-registered secondary metric):
 How to read the tables:
 - **DS1 rows** are means ± SD over 3 training seeds. The random split was run only for the offline GBM ("—").
 - **Test-set rows** are the 15-model ensembles, with 95 % bootstrap intervals over whole records (DS2) or whole patients (INCART).
-- A row for patient adaptation (H3) will be added in a later version.
 - Sources: `results/leaky.csv`, `results/cv_<model>_<pipeline>.csv` (DS1 rows) and `results/final/scores.csv` (test-set rows).
 
 What the test sets show:
@@ -68,6 +67,9 @@ What the test sets show:
 - **Where the causal CNN's conformal sets reach their 0.90 target, they do so through N beats.** With one threshold for all classes, it covers 0.913 of DS2 beats and 0.941 of INCART beats, but S beats only 0.12 and 0.49 and F beats not at all; its worst units are DS2 record 232 (0.25) and INCART patient P31 (0.51). The offline CNN stays below 0.90 on both (0.868, 0.871). Coverage on new patients is not guaranteed, and these numbers are descriptive.
 - **Abstaining on low-confidence beats (causal CNN): macro-F1 on the kept beats is higher on INCART (0.682 vs 0.615 on all beats) and unchanged on DS2 (0.583 vs 0.582).** Descriptive, with no paired interval.
 - **The out-of-range flag gives no evidence of firing more on the external hospital.** It flags 3 of 22 DS2 records and 14 of 75 INCART records; the difference in flag rate is 0.05 [−0.14, 0.22].
+- **A few labelled beats from the patient help (H3, supported at the registered k = 100 for both models).** GBM: macro-F1 +0.186 [0.019, 0.272], and record 232 is the largest source (without it +0.073 [0.011, 0.114], added at review, not registered). CNN: a small gain of +0.029 [0.001, 0.046], which comes almost entirely from record 232. The labelled beats are the patient's first 100 N, S, V or F beats after the 7 s warm-up, and the models are scored on the beats after minute 5 (`results/h3/`).
+
+  ![Macro-F1 against the number of labelled beats](reports/figures/h3_f1_vs_k.png)
 - **The GBM result is consistent with the closest prior work.** Alforja & Aban (medRxiv 2026) report DS2 macro-F1 0.58 (record bootstrap 0.49–0.67) for gradient-boosted trees, and 0.63 without record 232. Their 0.58 lies inside our interval, and without 232 the two are 0.63 and 0.606. Most of the gap is F: their F-F1 is 0.20, ours 0.
 
 ## Development results (DS1 only)
@@ -140,9 +142,12 @@ uv run python -m ecg uncertainty
 uv run python -m ecg export
 uv run python -m ecg ood-window-check
 uv run python -m ecg benchmark
+uv run python -m ecg h3
+uv run python -m ecg h3-breakdown
+uv run python -m ecg h3-figure
 ```
 
-`final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `conformal` and `ood` fit the prediction-set thresholds and the out-of-range bands on DS1; `uncertainty` applies them to the saved outputs of the final run, and `--ds1-check` first confirms that the same code reproduces the DS1 values. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+`final-eval` runs once: it refuses to start if `results/final/` already holds a run, and it checks every frozen model file against the hashes in the pre-registration before reading any test record (`--dry-run` runs the same code on DS1 records; `--preflight` builds the test-set features without any model). `final-report` builds the error-analysis tables and figures from the saved outputs of that run. `conformal` and `ood` fit the prediction-set thresholds and the out-of-range bands on DS1; `uncertainty` applies them to the saved outputs of the final run, and `--ds1-check` first confirms that the same code reproduces the DS1 values. `h3` also runs once (`--dry-run` runs it on three DS1 records): it adds each DS2 patient's first k labelled beats to the DS1 training beats, retrains the GBM and fine-tunes each CNN member's last layers, and scores the beats after minute 5. `h3-breakdown` and `h3-figure` build the per-class table and the figure from its saved predictions, without refitting. `build-beats` needs both databases because it also builds the INCART class counts (the INCART download is about 795 MB). `preprocess-report` writes the edge-drop and peak-snapping tables; `rr-ablation` and `--no-augment` are DS1-only explorations. The CNN runs need a CUDA GPU (45 trainings take about 8 minutes on an RTX 3050 laptop GPU) and `scripts/env.ps1`, which sets the variable PyTorch needs for deterministic GPU results. Fold models are saved under `models/cv/`. Runs are logged to a local MLflow store (`mlflow.db`); open the viewer with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
 `export` checks the 15 frozen causal CNNs against the pre-registration hashes and writes them, with their RR scalers and temperature, as one ONNX graph (`models/ecg_cnn_causal_v1/`). `ood-window-check` looks at how the out-of-range rule behaves on 100-beat runs of DS1, and `benchmark` measures model size, latency and memory.
 

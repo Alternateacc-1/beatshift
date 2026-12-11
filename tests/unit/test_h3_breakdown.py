@@ -67,5 +67,5 @@ def test_the_h3_figure_is_drawn_from_the_breakdown_table(tmp_path):
         h3_breakdown.breakdown_rows(test, toy_predictions(test), sets, 0, 100, 0.95)
     )
     path = tmp_path / "h3.png"
-    plots.h3_figure(table, 100, "note", path)
+    plots.h3_figure(table, {"ds2": "DS2", "ds2_no232": "DS2 without 232"}, 100, "note", path)
     assert path.stat().st_size > 10_000

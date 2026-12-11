@@ -131,5 +131,6 @@ def run_h3_breakdown(config=None) -> None:
 def run_h3_figure() -> None:
     """Draw reports/figures/h3_f1_vs_k.png from results/analysis/h3_breakdown.csv only."""
     table = pd.read_csv(OUT_PATH)
-    plots.h3_figure(table, VERDICT_K, FIGURE_NOTE, FIGURE_PATH)
+    sets = {"ds2": "DS2", WITHOUT_232: "DS2 without 232"}
+    plots.h3_figure(table, sets, VERDICT_K, FIGURE_NOTE, FIGURE_PATH)
     print(f"h3-figure: {FIGURE_PATH}")

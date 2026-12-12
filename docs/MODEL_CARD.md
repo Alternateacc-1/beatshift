@@ -6,8 +6,10 @@ Research demo. Not a medical device. Not for diagnosis.
 
 - **What it is:** the causal 1D CNN, an ensemble of 15 members (5 DS1 cross-validation folds × 3 training seeds). Each member is a small convolutional network on a 252-sample beat window (0.25 s before to 0.45 s after the R peak, at 360 Hz) with a branch for three RR-interval features. Each member's logits are divided by one temperature (T = 1.0129, fitted on DS1 out-of-fold predictions), passed through softmax, and the 15 probability vectors are averaged.
 - **Files:** `models/ecg_cnn_causal_v1/model.onnx` (ONNX opset 18; the 15 members, their RR scalers, T, softmax and averaging in one graph) and `metadata.json` (SHA-256 of the ONNX file and of each frozen member, the frozen-model commit, the config and feature-settings hashes, q, the out-of-range bands and X, and the headline metrics). The ONNX output matches the frozen torch members run through the final evaluation's own code to within 2.4e-7.
-- **Output:** for each beat, probabilities for the AAMI classes N (normal and bundle branch block), S (supraventricular ectopic), V (ventricular ectopic) and F (fusion), the most probable class, a conformal prediction set and a `low_confidence` flag. Q (unclassifiable and paced) is never predicted.
-- **Causal:** every input a beat uses comes from the signal up to 0.45 s after its R peak (forward-only filter, amplitude scale from the previous 10 s, RR intervals from earlier beats). So a beat could be classified 0.45 s after it happens. The API's R-peak detector (XQRS) looks at the whole uploaded strip, so peak detection itself is not causal.
+- **Output:** for each beat, probabilities for the AAMI classes N (normal and bundle branch block), S (supraventricular ectopic), V (ventricular ectopic) and F (fusion), the most probable class, a conformal prediction set, a `low_confidence` flag and an `out_of_range` flag. Q (unclassifiable and paced) is never predicted.
+- **Causal:** every input a beat uses comes from the signal up to 0.45 s after its R peak (forward-only filter, amplitude scale from the previous 10 s, RR intervals from earlier beats). A test (`tests/api/test_causality.py`) checks this through the served path with the R peaks held fixed. Two things still delay a label on a live signal:
+  - The API's R-peak detector (XQRS) filters the whole uploaded strip forwards and backwards, so peak detection itself is not causal.
+  - The last detected beat of a strip is always skipped, so a beat's label can only come out once the next beat has been detected and 0.51 s of signal follows its peak (the window plus the peak-snapping and shift margins), whichever comes later.
 - **Warm-up:** no beat in the first 7 s of a strip is classified (5 s for the forward filter to settle, 2 s of settled history for the amplitude scale), and the first and last detected beats are skipped.
 
 ## Intended use
@@ -34,7 +36,7 @@ Research demo. Not a medical device. Not for diagnosis.
 | Role | DS1 (22 records): training, model selection, calibration, conformal and out-of-range fitting. DS2 (22 records): test, evaluated once | external test, evaluated once |
 | Beats N / S / V / F / Q | DS1 45,866 / 944 / 3,788 / 415 / 8; DS2 44,259 / 1,837 / 3,221 / 388 / 7 | 153,704 / 1,960 / 20,011 / 219 / 6 |
 
-Known quirks: records 201 (DS1) and 202 (DS2) come from the same man, so DS2 is also reported without 202. Record 114 has its leads swapped, so leads are always picked by name. INCART beat labels were corrected by hand, but its beat positions were placed by an algorithm, so R peaks are snapped to the local maximum. Counts: `results/class_counts.csv`.
+Known quirks: records 201 (DS1) and 202 (DS2) come from the same man, so DS2 is also reported without 202. Record 114 has its leads swapped, so leads are always picked by name. INCART beat labels were corrected by hand, but its beat positions were placed by an algorithm, so R peaks are snapped to the local maximum. Counts: `results/dataset/class_counts.csv`.
 
 ## Performance
 
@@ -66,7 +68,7 @@ So most missed S beats are flagged, but about a quarter of DS2's S beats get a c
 
 ## Out-of-range warning
 
-A beat is out of range when its RR interval, amplitude scale, R amplitude or noise index lies outside the 0.5–99.5 percentile band of the DS1 beats. The limit X = 0.2193 is the 95th percentile of the DS1 records' out-of-range shares (leave-one-record-out). The API always reports the share; it warns only when at least 100 beats were classified and the share exceeds X, and it says X was fitted on 30-minute recordings.
+A beat is out of range when its RR interval, amplitude scale, R amplitude or noise index lies outside the 0.5–99.5 percentile band of the DS1 beats. The limit X = 0.2193 is the 95th percentile of the DS1 records' out-of-range shares (leave-one-record-out). The API marks each beat (`out_of_range`) and always reports the share; it warns only when at least 100 beats were classified and the share exceeds X, and it says X was fitted on 30-minute recordings.
 
 | | Records flagged | Record flag rate [95 % CI] |
 |---|---|---|
@@ -74,13 +76,13 @@ A beat is out of range when its RR interval, amplitude scale, R amplitude or noi
 | DS2 | 3 of 22 | 0.136 [0.000, 0.273] |
 | INCART | 14 of 75 (6 of 32 patients) | 0.187 [0.088, 0.293] |
 
-DS2 and INCART rates were measured on reference beat positions (`results/uncertainty/ood_summary.csv`). On DS1, XQRS beats flag the same 2 of 22 records, and runs of 100 consecutive beats are flagged more often than whole records: 12.9 % of runs on reference beats, 15.1 % on XQRS beats (`results/ood_window_check.csv`), mostly in records 203, 205 and 207. It is a check on simple signals, not a validated detector of distribution shift.
+DS2 and INCART rates were measured on reference beat positions (`results/uncertainty/ood_summary.csv`). On DS1, XQRS beats flag the same 2 of 22 records, and runs of 100 consecutive beats are flagged more often than whole records: 12.9 % of runs on reference beats, 15.1 % on XQRS beats (`results/development/ood_window_check.csv`), mostly in records 203, 205 and 207. It is a check on simple signals, not a validated detector of distribution shift.
 
 ## Known failure modes
 
 - **S beats in rhythms where early beats are common.** DS2 record 232 holds 75 % of DS2's S beats; they are early relative to the recent beats but not to the record's typical interval. S sensitivity on DS2 is 0.40.
 - **F beats** are almost never recognised (F-F1 about 0 on DS2): F beats come mostly from one patient in each database (208 in DS1, 213 in DS2).
-- **Noise.** XQRS finds "beats" in pure noise (5,085 in 30 minutes of Gaussian noise, `results/benchmark.csv`), and the model labels them. On 5 minutes of such noise every beat is out of range and the warning fires (a test checks this), but short or partly noisy strips can pass unwarned.
+- **Noise.** XQRS finds "beats" in pure noise (5,085 in 30 minutes of Gaussian noise, `results/development/benchmark.csv`), and the model labels them. On 5 minutes of such noise every beat is out of range and the warning fires (a test checks this), but short or partly noisy strips can pass unwarned.
 - **Detection errors.** Missed or extra XQRS detections change the RR features of the neighbouring beats; on DS2, V sensitivity drops from 0.948 (reference beats) to 0.901 (XQRS beats).
 - **Different amplitude or lead.** Inputs not in mV, or from another lead, change the waveform the model sees.
 
@@ -90,4 +92,4 @@ In the H3 study, adding a patient's first 100 labelled beats and fine-tuning the
 
 ## Serving limits
 
-Uploads up to 20 MB, sent with a Content-Length header; `fs` a whole number from 100 to 1000 Hz (resampled to 360 Hz); at most 30 minutes; no NaN; a strip whose peak-to-peak is below 0.01 mV is refused as a flat line. On the development laptop's CPU a typical 30-minute record (DS1 101, 1,854 beats) takes about 6 s and the worst case measured (30 minutes at 220 bpm, 6,572 beats) about 72 s, because one feature's cost grows with the square of the number of beats; the model itself takes about 1 ms per beat. Peak memory 350 MB. Details: `results/benchmark.csv`. The Docker image lets uvicorn handle at most 4 requests at once and answers 503 beyond that. There is no limit on time per request, so a worst-case strip holds a CPU core for over a minute.
+Uploads up to 20 MB, sent with a Content-Length header; `fs` a whole number from 100 to 1000 Hz (resampled to 360 Hz); at most 30 minutes; no NaN; a strip whose peak-to-peak is below 0.01 mV is refused as a flat line. On the development laptop's CPU a typical 30-minute record (DS1 101, 1,854 beats) takes about 6 s and the worst case measured (30 minutes at 220 bpm, 6,572 beats) about 72 s, because one feature's cost grows with the square of the number of beats; the model itself takes about 1 ms per beat. Peak memory 350 MB. Details: `results/development/benchmark.csv`. The Docker image lets uvicorn handle at most 4 requests at once and answers 503 beyond that. There is no limit on time per request, so a worst-case strip holds a CPU core for over a minute.

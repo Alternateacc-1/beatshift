@@ -1,4 +1,17 @@
-# Results of the final evaluation
+# Results
+
+Everything this project measured: the development results on MIT-BIH DS1, the one final evaluation on DS2 and INCART, the uncertainty and shift analysis, and patient adaptation (H3). The pre-registration refers to the project's phases: phase 3 = model selection on DS1 and the freeze; 4 = final evaluation; 5 = serving; 6 = H3; 7 = uncertainty and shift.
+
+Contents:
+- [Final evaluation: what was run](#what-was-run) and [main table](#main-table)
+- [H1: cost of causality](#h1-cost-of-causality-ds2) and [H2: GBM versus CNN across test sets](#h2-offline-gbm-versus-offline-cnn-across-test-sets-descriptive)
+- [Sensitivity rows](#sensitivity-rows-and-leave-one-record-out), [detected R peaks](#detected-r-peaks-ds2-only), [calibration](#calibration), [Q beats](#q-beats)
+- [Comparison with published results](#comparison-with-published-results)
+- [Error analysis](#error-analysis)
+- [Uncertainty and shift](#uncertainty-and-shift-descriptive)
+- [Patient adaptation (H3)](#patient-adaptation-h3)
+- [Development results (DS1 only)](#development-results-ds1-only)
+- [Figures in the README](#figures-in-the-readme) and [files](#files)
 
 ## What was run
 
@@ -21,7 +34,7 @@ Every interval is a 95 % percentile bootstrap interval from 10,000 resamples of 
 Undefined resamples:
 - No resample left macro-F1 undefined.
 - The F-F1 difference in H1 was undefined in 1 of the 10,000 DS2 resamples (a resample with no F beat).
-- In a resample without some class, predictions of that class are not penalised: macro-F1 is the mean over the classes that are present. The phase 3 power check used the same rule.
+- In a resample without some class, predictions of that class are not penalised: macro-F1 is the mean over the classes that are present. The power check on DS1, before the freeze, used the same rule.
 
 ## Main table
 
@@ -68,6 +81,10 @@ Accuracy is 0.94–0.98 in every row, because most beats are normal, so it is no
 
 So the 4-class macro-F1 on DS2 is close to the mean of three working classes and a zero, and the N, S, V number shows the rest.
 
+![DS2 confusion matrices of the offline GBM and the offline CNN: beat counts (top) and shares of each true class (bottom)](../reports/figures/confusion_ds2.png)
+
+*DS2 confusion matrices of the offline GBM and the offline CNN: beat counts (top) and shares of each true class (bottom).*
+
 ## H1: cost of causality (DS2)
 
 Causal minus offline, paired on the same beats:
@@ -81,11 +98,15 @@ There is no evidence of a loss from making the pipeline causal: for both models 
 
 This does not show that the causal pipeline performs as well. The intervals reach −0.048 (GBM) and −0.038 (CNN), so the data cannot rule out losses of up to about 0.05 in macro-F1.
 
-The S part is not supported for either model. H1 itself is not supported (Deviations, point 12), and both S-F1 intervals also include 0. The S change is the largest of the four classes in both models, but the intervals are too wide to say more. Figure: `reports/figures/h1_h2_intervals.png`.
+The S part is not supported for either model. H1 itself is not supported (Deviations, point 12), and both S-F1 intervals also include 0. The S change is the largest of the four classes in both models, but the intervals are too wide to say more.
+
+![The H1 differences (causal minus offline, macro-F1 and S-F1) and the H2 Δ, with their 95 % intervals](../reports/figures/h1_h2_intervals.png)
+
+*The H1 differences (causal minus offline, macro-F1 and S-F1) and the H2 Δ, with their 95 % intervals.*
 
 ## H2: offline GBM versus offline CNN across test sets (descriptive)
 
-The phase 3 power check made H2 descriptive, so it gives no verdict. Each drop is DS2 macro-F1 minus INCART macro-F1:
+The power check on DS1, done before the freeze, made H2 descriptive, so it gives no verdict. Each drop is DS2 macro-F1 minus INCART macro-F1:
 
 | | DS2 | INCART | Drop (DS2 − INCART) |
 |---|---|---|---|
@@ -98,7 +119,7 @@ The phase 3 power check made H2 descriptive, so it gives no verdict. Each drop i
 
 All four ensembles score higher on INCART than on DS2. This should not be read as better generalisation. The two test sets differ in class mix and in how hard their ectopic beats are:
 - **Class mix.** INCART has relatively more V beats (11 % of beats, against 6.5 % in DS2) and fewer S beats (1.1 % against 3.7 %).
-- **Which beats are hard.** DS2's S beats are dominated by record 232, which every model handles badly (below). INCART's S beats are also concentrated: records I33 and I34, from one patient, hold 57.5 % of them (`results/class_counts_by_record.csv`). But INCART's S sensitivity is 0.71–0.82 for every ensemble, against 0.14–0.45 on DS2.
+- **Which beats are hard.** DS2's S beats are dominated by record 232, which every model handles badly (below). INCART's S beats are also concentrated: records I33 and I34, from one patient, hold 57.5 % of them (`results/dataset/class_counts_by_record.csv`). But INCART's S sensitivity is 0.71–0.82 for every ensemble, against 0.14–0.45 on DS2.
 - **Data.** INCART was resampled from 257 Hz and its beat positions were placed by an algorithm. Its patient bootstrap has 32 units, against 22 records for DS2.
 
 The comparison is between two different test problems. The same model scoring differently on them is expected.
@@ -116,7 +137,11 @@ Leaving out one record at a time (`results/final/loro.csv`):
 - Record 222 comes next, at −0.024 for the GBM.
 - No other record moves any ensemble by more than 0.007.
 
-`reports/figures/per_record_ds2.png` shows each record's macro-F1. `results/final/per_record.csv` has the beat counts and per-class Se and +P.
+`results/final/per_record.csv` has the beat counts and per-class Se and +P.
+
+![Macro-F1 of each DS2 record for the four ensembles](../reports/figures/per_record_ds2.png)
+
+*Macro-F1 of each DS2 record for the four ensembles.*
 
 ## Detected R peaks (DS2 only)
 
@@ -135,7 +160,11 @@ Temperatures fitted on DS1 out-of-fold predictions were applied unchanged:
 - ECE on DS2: 0.032–0.065.
 - ECE on INCART: 0.066–0.082.
 
-In the middle confidence range (0.5–0.9), accuracy is mostly above confidence. The models are somewhat under-confident there, and the effect is stronger on INCART. Most beats fall in the top bin, where accuracy exceeds confidence by at most 0.04. Figure: `reports/figures/reliability_test.png`; table: `results/final/reliability.csv`.
+In the middle confidence range (0.5–0.9), accuracy is mostly above confidence. The models are somewhat under-confident there, and the effect is stronger on INCART. Most beats fall in the top bin, where accuracy exceeds confidence by at most 0.04. Table: `results/final/reliability.csv`.
+
+![Reliability diagrams on DS2 and INCART after temperature scaling, one panel per ensemble](../reports/figures/reliability_test.png)
+
+*Reliability diagrams on DS2 and INCART after temperature scaling, one panel per ensemble.*
 
 ## Q beats
 
@@ -179,7 +208,7 @@ The tables come from `python -m ecg final-report` (MLflow run `7f3b29fa52524fd98
 
 Record 232 holds 1,377 of DS2's 1,831 scored S beats (75 %), and it decides the S results. The offline GBM calls only 0.4 % of them S. Its S sensitivity is 0.14 on the full DS2 and 0.55 without 232. The offline CNN calls 40 % of them S.
 
-The RR features show why (`results/analysis/s_rr_ds2.csv`, `reports/figures/s_rr_ds2.png`):
+The RR features show why (`results/analysis/s_rr_ds2.csv`):
 
 | Beats | Number | Median RR / recent mean (`rr_prev_local`) | Median RR / record median (`rr_prev_rec`) | GBM calls S | CNN calls S |
 |---|---|---|---|---|---|
@@ -193,9 +222,17 @@ The RR features show why (`results/analysis/s_rr_ds2.csv`, `reports/figures/s_rr
 - **What the GBM does.** Its errors are consistent with it relying on the record-normalised interval. This is a correlation in the table below, not a tested mechanism (there is no ablation). Even 232's S beats that are clearly early against the recent beats (`rr_prev_local` below 0.8, 989 beats) are almost all called N: sensitivity 0.5 %, against 68 % for the same bin in the other records (`results/analysis/s_by_rr_bin_ds2.csv`).
 - **What the CNN does.** It sees the beat shape as well as the RR inputs, and it catches 46 % of that bin.
 
+![rr_prev_local (the RR interval over the mean of the last 10) for record 232's S beats, the other DS2 S beats and the DS2 N beats](../reports/figures/s_rr_ds2.png)
+
+*rr_prev_local (the RR interval over the mean of the last 10) for record 232's S beats, the other DS2 S beats and the DS2 N beats.*
+
 The preprint suggested that local-median RR normalisation may fail in such a record. It proposed two remedies: normalising per subject, or leaving ectopic intervals out of the median. Here the local ratio still marks 232's S beats as early, and the record-level ratio does not. That points to the second remedy, because a median that includes the S intervals is what hides them.
 
-The ECG strip (`reports/figures/strip_232.png`) shows the 10 s of record 232 with the most S beats. It is a regular run of S beats, each called N by the offline GBM. Without an earlier normal rhythm to compare against, the run looks like a normal rhythm.
+The ECG strip below shows the 10 s of record 232 with the most S beats. It is a regular run of S beats, each called N by the offline GBM. Without an earlier normal rhythm to compare against, the run looks like a normal rhythm.
+
+![The 10 s of record 232 with the most S beats: upper letters are the annotated class, lower letters the offline GBM's prediction, x marks an error](../reports/figures/strip_232.png)
+
+*The 10 s of record 232 with the most S beats: upper letters are the annotated class, lower letters the offline GBM's prediction, x marks an error.*
 
 ### The five worst records
 
@@ -219,7 +256,7 @@ The CNN makes more of the third kind, which comes with its higher S sensitivity.
 
 ### The most confident errors
 
-The gallery (`reports/figures/gallery_ds2.png`, `results/analysis/gallery_ds2_cnn_causal.csv`) shows the 12 misclassified DS2 beats with the highest confidence from the causal CNN, at most two per record. It uses the causal CNN because that model sees exactly the windows shown.
+The gallery (`results/analysis/gallery_ds2_cnn_causal.csv`) shows the 12 misclassified DS2 beats with the highest confidence from the causal CNN, at most two per record. It uses the causal CNN because that model sees exactly the windows shown.
 
 What it shows:
 - **Most are S beats called N with near-certainty** (records 103, 232, 234, 219). Their QRS shape is normal, and their preceding RR interval is not short: RR / recent mean is 0.91–1.07. On one beat's shape and timing they are normal beats, and only the annotation (from rhythm context) says otherwise.
@@ -230,9 +267,13 @@ What it shows:
 
 None of these errors comes from a broken input: the beats are well centred, and the windows are clean apart from the noise cases above. The model is confidently wrong when a single beat, with its timing, really does look like the wrong class.
 
+![The 12 most confident errors of the causal CNN on DS2, at most two per record, each titled with its true and predicted class](../reports/figures/gallery_ds2.png)
+
+*The 12 most confident errors of the causal CNN on DS2, at most two per record, each titled with its true and predicted class.*
+
 ## Uncertainty and shift (descriptive)
 
-These numbers come from `python -m ecg uncertainty` (MLflow run `e645b9311f8e46d09783966622452b1a`), as registered in the pre-registration ("Uncertainty and distribution shift") and clarified in its Deviations point 13, which was committed and pushed before any of them was computed. The stage reads only the saved outputs of the final run, each checked against its SHA-256 in `results/final/run.json`, and the two DS1-fitted files. Nothing was refitted and no new prediction was made. The same code run on DS1 (`python -m ecg uncertainty --ds1-check`, MLflow run `6f0e1f52df9545b18ad294f2fb998281`) reproduces the frozen DS1 thresholds, bands and tables exactly. Two descriptive additions were made after the first phase 7 results had been seen, during review: the split of missed beats into empty and wrong single-class sets, and the per-class numbers at the registered abstain point. Neither is registered, and neither changes a registered number.
+These numbers come from `python -m ecg uncertainty` (MLflow run `e645b9311f8e46d09783966622452b1a`), as registered in the pre-registration ("Uncertainty and distribution shift") and clarified in its Deviations point 13, which was committed and pushed before any of them was computed. The stage reads only the saved outputs of the final run, each checked against its SHA-256 in `results/final/run.json`, and the two DS1-fitted files. Nothing was refitted and no new prediction was made. The same code run on DS1 (`python -m ecg uncertainty --ds1-check`, MLflow run `6f0e1f52df9545b18ad294f2fb998281`) reproduces the frozen DS1 thresholds, bands and tables exactly. Two descriptive additions were made after the first uncertainty results had been seen, during review: the split of missed beats into empty and wrong single-class sets, and the per-class numbers at the registered abstain point. Neither is registered, and neither changes a registered number.
 
 All of this is descriptive. Split conformal prediction promises coverage only for beats exchangeable with the calibration beats (DS1 out-of-fold). New patients and a new hospital are not, so no number below is a guarantee.
 
@@ -259,7 +300,11 @@ The Mondrian rows for DS2 without 202 are in `results/uncertainty/conformal.csv`
 - **The offline CNN is below 0.90 on both test sets** (0.868 and 0.871).
 - **INCART's higher coverage is not evidence of generalisation.** As for the main scores, the two test sets differ in class mix and in how hard their ectopic beats are.
 - **Mondrian sets reach their S and F coverage only by being uninformative.** 99.3–99.5 % of causal CNN sets and 95.6–97.5 % of offline CNN sets hold more than one class, with a mean size of 2.5–2.8 of the 4 classes. This was already visible on DS1, which is why marginal LAC was registered as primary.
-- **Coverage varies widely between patients.** For the causal CNN with marginal sets, the median record (DS2) or patient (INCART) is covered at 0.98 and 0.97, but the worst unit is far lower: DS2 record 232 at 0.25 (its S beats, see "Error analysis") and INCART patient P31 at 0.51. The full per-unit values are in `results/uncertainty/coverage_by_unit.csv` and `reports/figures/coverage_by_unit.png`.
+- **Coverage varies widely between patients.** For the causal CNN with marginal sets, the median record (DS2) or patient (INCART) is covered at 0.98 and 0.97, but the worst unit is far lower: DS2 record 232 at 0.25 (its S beats, see "Error analysis") and INCART patient P31 at 0.51. The full per-unit values are in `results/uncertainty/coverage_by_unit.csv`.
+
+![Conformal coverage of each DS2 record and INCART patient, by method and model; the dashed line is the 0.90 target](../reports/figures/coverage_by_unit.png)
+
+*Conformal coverage of each DS2 record and INCART patient, by method and model; the dashed line is the 0.90 target.*
 
 **What happens to the S beats that are missed** (added at review, not registered). With marginal sets, a missed beat either has an empty set (it is flagged as low-confidence) or holds a single wrong class (it is not flagged). For the true S beats, causal CNN:
 
@@ -285,7 +330,11 @@ On DS2, macro-F1 on the kept beats is unchanged for the causal CNN and lower for
 
 Per class (added at review, not registered; `results/uncertainty/abstain.csv`), the DS2 change comes from S. Abstaining removes many correct S predictions: of the 1,131 true S beats the causal CNN abstains on, 503 had been predicted S (offline CNN: 752 of 1,433). S-F1 falls from 0.430 to 0.368 for the causal CNN and from 0.476 to 0.221 for the offline CNN, while V-F1 rises (0.923 to 0.979 causal). On INCART, S-F1 rises (causal 0.545 to 0.763).
 
-`reports/figures/abstain_curve.png` shows the same quantity for cutoffs on the top probability from 0.25 to 0.99. Only the marked point carries the conformal guarantee, and only on data exchangeable with DS1. At very high cutoffs a whole class can disappear from the kept beats (from cutoff 0.98 for the causal CNN on DS2). Macro-F1 is then the mean over the classes left, so it rises for that reason alone. That part of each curve is drawn dashed (added at review).
+The figure below shows the same quantity for cutoffs on the top probability from 0.25 to 0.99. Only the marked point carries the conformal guarantee, and only on data exchangeable with DS1. At very high cutoffs a whole class can disappear from the kept beats (from cutoff 0.98 for the causal CNN on DS2). Macro-F1 is then the mean over the classes left, so it rises for that reason alone. That part of each curve is drawn dashed (added at review).
+
+![Macro-F1 on the kept beats against the share abstained, for cutoffs on the top probability; the registered point is marked](../reports/figures/abstain_curve.png)
+
+*Macro-F1 on the kept beats against the share abstained, for cutoffs on the top probability; the registered point is marked.*
 
 ### Out-of-range beats (the OOD flag)
 
@@ -301,6 +350,10 @@ A beat is out of range when any of four signals (RR interval, amplitude scale, R
 - **No evidence that the flag fires more often on INCART.** The INCART − DS2 difference in record flag rate is 0.05 [−0.14, 0.22].
 - **What triggers it.** On DS2: amplitude scale (213, 233) and RR interval (231). On INCART, the signal most often outside its band is the R amplitude (8 of 14 flagged records), then amplitude scale and noise (3 each). These are out-of-range beats on simple signals. They are not a validated detector of distribution shift.
 - **Flagged and unflagged records.** Macro-F1 is lower on the flagged records (causal CNN: DS2 0.547 vs 0.580; INCART 0.439 vs 0.638). This is descriptive only: there are no intervals, few flagged records, and a different class mix (INCART flagged records have 0.2 % S beats, the others 1.3 %; DS2 0.5 % and 4.3 %; `results/uncertainty/ood_by_flag.csv`). It does not show that the flag predicts errors.
+
+![Share of out-of-range beats per record (DS1 leave-one-record-out, DS2, DS2 without 202, INCART); a record above the line X = 0.219 is flagged](../reports/figures/ood_shares.png)
+
+*Share of out-of-range beats per record (DS1 leave-one-record-out, DS2, DS2 without 202, INCART); a record above the line X = 0.219 is flagged.*
 
 ## Patient adaptation (H3)
 
@@ -338,7 +391,7 @@ Macro-F1 and S-F1 at every k (DS2, 22 records, 41,486 test beats; S-F1 has no ve
 | GBM | 100 | 0.983 | 0.728 | 0.959 | 0.397 | +0.073 [0.011, 0.114] |
 | GBM | 500 | 0.985 | 0.759 | 0.965 | 0.663 | +0.147 [0.018, 0.204] |
 | CNN | 0 | 0.973 | 0.564 | 0.943 | 0.000 | — |
-| CNN | 100 | 0.977 | 0.670 | 0.947 | 0.000 | +0.008 [−0.000, 0.027] |
+| CNN | 100 | 0.977 | 0.670 | 0.947 | 0.000 | +0.008 [−0.0005, 0.027] |
 | CNN | 500 | 0.982 | 0.707 | 0.959 | 0.643 | +0.178 [0.006, 0.215] |
 
 - **GBM.** Record 232 is the largest source: S-F1 rises from 0.200 to 0.728 at k = 100, and without 232 the gain falls from +0.186 to +0.073. Per record (`results/h3/per_record.csv`), the GBM's macro-F1 at k = 100 rises by 0.71 on 232, 0.24 on 233, 0.18 on 113, 0.10 on 105 and 0.08 on 111; 14 of the 22 records change by less than 0.02.
@@ -346,7 +399,73 @@ Macro-F1 and S-F1 at every k (DS2, 22 records, 41,486 test beats; S-F1 has no ve
 - **The CNN's jump at k = 500 is F.** F-F1 goes from 0 to 0.643, worth about +0.16 of the +0.203 macro-F1 gain. Record 213 holds 269 of DS2's 288 F test beats, so this rests on one patient; every F-F1 interval has a lower bound of 0.
 - The per-class and without-232 rows are descriptive. The word "supported" applies only to the two registered verdicts above.
 
-![Macro-F1 against the number of labelled beats](../reports/figures/h3_f1_vs_k.png)
+![Macro-F1 on the beats after minute 5 against the number of labelled patient beats k, for DS2 and DS2 without record 232, with 95 % record-bootstrap intervals](../reports/figures/h3_f1_vs_k.png)
+
+*Macro-F1 on the beats after minute 5 against the number of labelled patient beats k, for DS2 and DS2 without record 232, with 95 % record-bootstrap intervals.*
+
+## Development results (DS1 only)
+
+### Why the split matters
+
+The same LightGBM model on the same 22 DS1 patients (46 features: 6 RR-interval features and 40 beat-shape features). Only the way the beats are split changes.
+
+| Evaluation | Model | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | S Se / +P | V Se / +P | Notes |
+|---|---|---|---|---|---|---|
+| Random beat split on DS1 (**deliberately wrong evaluation**) | GBM | 0.948 ± 0.014 | 0.966 ± 0.006 | 0.928 / 0.917 | 0.986 / 0.970 | patients leak between training and test |
+| DS1 5-fold grouped CV | GBM | 0.508 ± 0.009 | 0.677 ± 0.012 | 0.220 / 0.194 | 0.892 / 0.810 | pooled out-of-fold beats; model selection only |
+
+Macro-F1 over N, S, V, F is the primary metric; macro-F1 over N, S, V is shown next to it because F beats come mostly from one patient (below). Values are means ± SD over 3 training seeds (in the random-split row, each seed also draws a new split). Se = sensitivity, +P = positive predictive value. Intervals that resample records are given for the test sets (see the main table). Sources: `results/development/leaky.csv`, `results/cv/cv_gbm_offline.csv`.
+
+What the gap shows:
+- Macro-F1 falls from 0.95 to 0.51 once patients are kept apart. Overall accuracy hardly moves (0.993 vs 0.946), because 90 % of beats are normal. That is why accuracy is not used as the headline.
+- S beats (supraventricular) drop from 0.93 to 0.22 sensitivity. They look like normal beats and differ mainly in timing, which varies from patient to patient.
+- F (fusion) beats score 0 in grouped CV. 371 of DS1's 413 scored F beats come from one patient (record 208). When that patient is held out, the model has seen only 31 F beats from other people. With the random split, the model has already seen that patient's F beats in training.
+
+### Models and pipelines (DS1 grouped CV)
+
+Two models: the LightGBM above, and a small 1D CNN (four convolution blocks on a 0.7 s beat window plus the RR features, about 28,500 parameters). Each runs in two pipelines:
+- **offline**: zero-phase filtering and features that may use the whole record, including the next RR interval;
+- **causal**: everything a beat uses comes from the signal up to 0.45 s after its R peak (forward-only filter, amplitude scale from the previous 10 s, RR intervals from earlier beats only). The classifier could therefore run on a live monitor, but the R-peak detector the API uses (XQRS) is not causal, and a beat's label only comes out once the next beat has been detected (see the model card).
+
+| Model | Pipeline | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | S Se / +P | V Se / +P |
+|---|---|---|---|---|---|
+| GBM | offline | 0.508 ± 0.009 | 0.677 ± 0.012 | 0.220 / 0.194 | 0.892 / 0.810 |
+| GBM | causal | 0.515 ± 0.007 | 0.687 ± 0.010 | 0.240 / 0.242 | 0.842 / 0.841 |
+| CNN | offline | 0.482 ± 0.020 | 0.642 ± 0.027 | 0.164 / 0.160 | 0.849 / 0.755 |
+| CNN | causal | 0.458 ± 0.021 | 0.611 ± 0.028 | 0.187 / 0.203 | 0.766 / 0.630 |
+| CNN, no augmentation | offline | 0.461 ± 0.016 | 0.615 ± 0.022 | 0.236 / 0.192 | 0.858 / 0.568 |
+
+Pooled out-of-fold beats on DS1, means ± SD over 3 seeds; 15 models per row (5 folds × 3 seeds), every run deterministic. These numbers choose nothing about the test sets and say nothing about them. On DS1 the CNN does not beat the gradient-boosted trees, and it stops training early on most folds (best epoch 1–5), so it may be under-trained. Sources: `results/cv/cv_<model>_<pipeline>.csv`.
+
+### Calibration on DS1
+
+Each model's probabilities are rescaled by one temperature T, fitted on its DS1 out-of-fold predictions: GBM 1.53 (offline) and 1.26 (causal), CNN 1.01 for both. The CNN was already close to calibrated. The calibration error on DS1 is in-sample (T was fitted on the same predictions), so it is shown only as a check; the honest figure comes from the test sets. Source: `results/development/calibration.csv`.
+
+![Reliability on DS1 out-of-fold predictions before and after temperature scaling (in-sample: T was fitted on the same predictions)](../reports/figures/reliability_ds1.png)
+
+*Reliability on DS1 out-of-fold predictions before and after temperature scaling (in-sample: T was fitted on the same predictions).*
+
+### Is DS1 enough to compare the two models?
+
+A record-level bootstrap of the GBM − CNN difference in macro-F1 on DS1 gives 0.026, 95 % interval [−0.013, 0.063]. The planned test-set comparison can only separate the models if this interval is narrow enough; it is not (√2 × width = 0.108 > 0.10), so the GBM-vs-CNN comparison on the test sets will be reported as descriptive, as the analysis plan says it must be in that case. Source: `results/h2_power.csv`.
+
+## Figures in the README
+
+![The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the unseen DS2 patients](../reports/figures/hero.png)
+
+*The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the unseen DS2 patients.*
+
+![Left: DS2 macro-F1 of the four ensembles, the served causal CNN in blue. Right: the H3 gains at k = 100; open circles were added at review and are not registered](../reports/figures/summary.png)
+
+*Left: DS2 macro-F1 of the four ensembles, the served causal CNN in blue. Right: the H3 gains at k = 100; open circles were added at review and are not registered.*
+
+![DS2 record 210, the typical record, as the served causal CNN labelled it in the final run](../reports/figures/strip_served_typical.png)
+
+*The typical record: DS2 record 210, whose causal-CNN macro-F1 is closest to the median over the 22 records (210 and 233 are equally close; the lower is taken), in its 10 s with the most S beats. 14 of 15 beats are labelled correctly; 3 are low-confidence (empty set), and the S beat called V is also out of range. From the saved outputs of the final run; no new prediction.*
+
+![DS2 record 232 as the served causal CNN labelled it in the final run](../reports/figures/strip_served_232.png)
+
+*Record 232, which holds 75 % of DS2's S beats, in its 10 s with the most S beats (the same stretch as the offline-GBM strip above). The served model labels 13 of the 14 S beats N, 10 of them with the set {N}; the 4 beats with empty sets, including the one labelled S, are low-confidence. None is out of range.*
 
 ## Files
 
@@ -362,4 +481,5 @@ Macro-F1 and S-F1 at every k (DS2, 22 records, 41,486 test beats; S-F1 has no ve
 | Conformal sets, abstain curve, OOD flags, DS1 check | `results/uncertainty/` |
 | H3 scores, verdicts, per record, real k, run record | `results/h3/` |
 | H3 per-class breakdown (added at review) | `results/analysis/h3_breakdown.csv` |
-| Figures | `reports/figures/` |
+| DS1 cross-validation, development and dataset tables | `results/cv/`, `results/development/`, `results/dataset/` |
+| Figures | `reports/figures/` (each shown above with its caption) |

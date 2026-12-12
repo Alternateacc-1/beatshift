@@ -1,8 +1,8 @@
 # Architecture
 
 From the PhysioNet download to the API. Boxes are modules in `src/ecg/`, `python -m ecg`
-stages, or files; the dashed part runs once, in `final-eval`, after the pre-registration
-was frozen.
+stages, or files; the dashed parts run once each, `final-eval` and then `h3`, after the
+pre-registration was frozen.
 
 ```mermaid
 flowchart TD
@@ -30,9 +30,11 @@ flowchart TD
         OOD --> FROZEN
     end
 
-    subgraph Holdout["Once: final-eval on DS2 and INCART"]
+    subgraph Holdout["Once: final-eval on DS2 and INCART, then H3 on DS2"]
         FROZEN -.-> FE["final_eval.py<br/>eval_features.py + rpeaks.py (XQRS)<br/>evaluate.py, bootstrap.py"]
         FE -.-> RES["results/final/, results/uncertainty/"]
+        FE -.-> H3["h3.py<br/>first k labelled beats per DS2 patient:<br/>GBM retrained, CNN heads fine-tuned"]
+        H3 -.-> RESH3["results/h3/"]
     end
 
     subgraph Serve["Serving"]
@@ -40,8 +42,8 @@ flowchart TD
         EXP --> ONNX["models/ecg_cnn_causal_v1/<br/>model.onnx + metadata.json"]
         ONNX --> API["api/app.py, api/inference.py<br/>FastAPI + onnxruntime"]
         UP["upload: .npy / .csv (mV, fs) or .hea + .dat"] --> API
-        API --> STEPS["read lead, check, resample to 360 Hz<br/>XQRS (rpeaks.detect_peaks)<br/>eval_features.beat_features<br/>ONNX, conformal set, out-of-range share"]
-        STEPS --> OUT["JSON: per-beat label, probabilities,<br/>prediction_set, low_confidence, notes"]
+        API --> STEPS["read lead, check, resample to 360 Hz<br/>XQRS (rpeaks.detect_peaks)<br/>eval_features.beat_features<br/>ONNX, conformal set, out-of-range flags"]
+        STEPS --> OUT["JSON: per-beat label, probabilities,<br/>prediction_set, low_confidence,<br/>out_of_range, notes"]
         ONNX --> DOCKER["docker/Dockerfile<br/>python:3.12-slim, serve dependencies only"]
     end
 ```
@@ -51,3 +53,5 @@ The API reuses the exact functions the final evaluation used for detected peaks
 by identity and pin those files to the commit of the final evaluation. The ONNX graph is
 checked against `calibrate.ensemble_proba` on the frozen torch members, and two DS1 golden
 snippets check the whole request path against values built without the API code.
+
+Some code comments mention DECISIONS. That is the private development log, which is not part of this repository; the decisions that matter for the results are in `PREREGISTRATION.md` (including its Deviations) and `RESULTS.md`.

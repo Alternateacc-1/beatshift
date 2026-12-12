@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "BeatShift: pre-registered inter-patient ECG beat classification"
+type: software
+authors:
+  - family-names: Mogare
+    given-names: Tejas
+version: 1.0.0
+date-released: 2026-12-12
+license: MIT
+repository-code: "https://github.com/Alternateacc-1/beatshift"
+# doi: added after the Zenodo release
+keywords:
+  - ECG
+  - arrhythmia
+  - MIT-BIH
+  - INCART
+  - pre-registration
+  - conformal prediction
+references:
+  - type: generic
+    title: "BeatShift: pre-registration of the analysis plan"
+    authors:
+      - family-names: Mogare
+        given-names: Tejas
+    publisher:
+      name: OSF Registries
+    doi: 10.17605/OSF.IO/JRH3P
+    url: "https://osf.io/jrh3p"

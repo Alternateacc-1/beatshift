@@ -4,6 +4,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 [![Pre-registered on OSF](https://img.shields.io/badge/pre--registered-OSF-orange)](https://doi.org/10.17605/OSF.IO/JRH3P)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25113221.svg)](https://doi.org/10.5281/zenodo.25113221)
 
 Pre-registered inter-patient ECG beat classification on MIT-BIH and INCART: patient-grouped evaluation, a real-time (causal) pipeline, conformal prediction sets and shift flags, served with ONNX and FastAPI.
 

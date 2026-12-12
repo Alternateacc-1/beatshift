@@ -9,7 +9,14 @@ version: 1.0.0
 date-released: 2026-12-12
 license: MIT
 repository-code: "https://github.com/Alternateacc-1/beatshift"
-# doi: added after the Zenodo release
+doi: 10.5281/zenodo.25113221
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25113221
+    description: "Concept DOI: all versions, resolves to the latest"
+  - type: doi
+    value: 10.5281/zenodo.25113222
+    description: "Version 1.0.0"
 keywords:
   - ECG
   - arrhythmia
@@ -19,7 +26,7 @@ keywords:
   - conformal prediction
 references:
   - type: generic
-    title: "BeatShift: pre-registration of the analysis plan"
+    title: "The cost of causality and hospital shift in inter-patient heartbeat classification (MIT-BIH DS2 and INCART): pre-registered analysis plan"
     authors:
       - family-names: Mogare
         given-names: Tejas

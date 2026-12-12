@@ -230,7 +230,8 @@ def test_out_of_range_warning_fires_above_the_limit_with_enough_beats():
     }
     central = np.random.default_rng(0).normal(0, 0.1, size=(120, 252))
     notes = []
-    part = inference._out_of_range(pd.DataFrame(table), central, model, notes)
+    outside = inference.beat_out_of_range(pd.DataFrame(table), central, model)
+    part = inference._out_of_range(outside, model, notes)
     assert part["share"] == 1.0 and part["warning"] is True
     assert "fitted on 30-minute recordings" in notes[-1]
 
@@ -348,3 +349,10 @@ def test_five_minutes_of_noise_give_beats_and_the_out_of_range_warning():
     assert body["n_beats"] >= inference.MIN_OUT_OF_RANGE_BEATS
     assert body["out_of_range"]["share"] == 1.0
     assert body["out_of_range"]["warning"] is True
+    assert all(beat["out_of_range"] for beat in body["beats"])
+
+
+def test_the_out_of_range_share_is_the_mean_of_the_per_beat_flags():
+    body = post_npy(np.load(snippet_path("mitdb_201"))).json()
+    flags = [beat["out_of_range"] for beat in body["beats"]]
+    assert flags and body["out_of_range"]["share"] == np.mean(flags)

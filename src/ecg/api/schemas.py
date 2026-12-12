@@ -23,6 +23,13 @@ class Beat(BaseModel):
             "fitted on DS1 training data). Treat the label as uncertain and review it."
         )
     )
+    out_of_range: bool = Field(
+        description=(
+            "The beat's RR interval, amplitude or noise value lies outside the 0.5-99.5 "
+            "percentile band of the DS1 training beats. Shown per beat for inspection; the "
+            "warning is judged on the strip's share (see out_of_range below)."
+        )
+    )
 
 
 class OutOfRange(BaseModel):

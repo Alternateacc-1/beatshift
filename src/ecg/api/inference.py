@@ -281,7 +281,8 @@ def analyze(strip: Strip, model: ServedModel) -> dict:
     flags = low_confidence(sets)
     labels = np.asarray(class_names)[proba.argmax(axis=1)] if len(proba) else np.array([])
 
-    out_of_range_part = _out_of_range(table, central, model, notes)
+    outside = beat_out_of_range(table, central, model)
+    out_of_range_part = _out_of_range(outside, model, notes)
     if flags.any():
         notes.append(
             f"{int(flags.sum())} beats are marked low_confidence: the model's top calibrated "
@@ -298,9 +299,10 @@ def analyze(strip: Strip, model: ServedModel) -> dict:
             "confidence": float(p.max()),
             "prediction_set": [c for c, inside in zip(class_names, s, strict=True) if inside],
             "low_confidence": bool(flag),
+            "out_of_range": bool(out),
         }
-        for sample, label, p, s, flag in zip(
-            table["sample"].to_numpy(), labels, proba, sets, flags, strict=True
+        for sample, label, p, s, flag, out in zip(
+            table["sample"].to_numpy(), labels, proba, sets, flags, outside, strict=True
         )
     ]
     return {
@@ -319,17 +321,22 @@ def analyze(strip: Strip, model: ServedModel) -> dict:
     }
 
 
-def _out_of_range(table: pd.DataFrame, central: np.ndarray, model: ServedModel, notes: list):
-    """Share of beats outside the DS1 bands; a warning only above the minimum beat count."""
+def beat_out_of_range(table: pd.DataFrame, central: np.ndarray, model: ServedModel) -> np.ndarray:
+    """True for beats with an RR interval, amplitude or noise value outside the DS1 bands."""
+    if not len(table):
+        return np.zeros(0, dtype=bool)
     sig = model.config.signal
+    half_width = round(model.config.morphology.qrs_half_width_ms * sig.fs / 1000)
+    signals = beat_signals(table, central, sig.window_before, half_width)
+    return out_of_range(signals, model.bands)
+
+
+def _out_of_range(outside: np.ndarray, model: ServedModel, notes: list):
+    """Share of beats outside the DS1 bands; a warning only above the minimum beat count."""
     limit = model.limit
-    n = len(table)
-    share = None
+    n = len(outside)
+    share = float(outside.mean()) if n else None
     warning = False
-    if n:
-        half_width = round(model.config.morphology.qrs_half_width_ms * sig.fs / 1000)
-        signals = beat_signals(table, central, sig.window_before, half_width)
-        share = float(out_of_range(signals, model.bands).mean())
     if n < MIN_OUT_OF_RANGE_BEATS:
         notes.append(
             f"Too few beats ({n}) to judge the out-of-range share; the limit was fitted on "

@@ -92,7 +92,7 @@ def test_calibrate_and_power_check_write_their_results(tmp_data, monkeypatch):
     cli.run_calibrate(config)
     temperatures = json.loads((tmp_path / "temperatures.json").read_text(encoding="utf-8"))
     assert set(temperatures) == {f"{m}_{p}" for m, p in cli.VARIANTS}
-    calibration = pd.read_csv(tmp_path / "calibration.csv")
+    calibration = pd.read_csv(tmp_path / "development" / "calibration.csv")
     assert calibration["evaluation"].str.contains("in-sample").all()
     assert (tmp_path / "figures" / "reliability_ds1.png").exists()
 

@@ -116,7 +116,7 @@ def size_rows(config: Config, boosters: list[lgb.Booster]) -> list[dict]:
 
 
 def run_benchmark(config: Config | None = None) -> None:
-    """Measure everything and write results/benchmark.csv."""
+    """Measure everything and write results/development/benchmark.csv."""
     config = config or load_config()
     model = inference.load_model(config=config)
     boosters, temperature = load_gbm(config)
@@ -182,7 +182,8 @@ def run_benchmark(config: Config | None = None) -> None:
     result["machine"] = f"{platform.processor()} ({os.cpu_count()} logical CPUs)"
     with start_run(config, "benchmark") as run:
         result["mlflow_run_id"] = run.info.run_id
-        path = RESULTS_DIR / "benchmark.csv"
+        path = RESULTS_DIR / "development" / "benchmark.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
         result.to_csv(path, index=False, float_format="%.2f", lineterminator="\n")
         mlflow.log_artifact(str(path))
     print(result.drop(columns=["machine", "mlflow_run_id"]).to_string(index=False))

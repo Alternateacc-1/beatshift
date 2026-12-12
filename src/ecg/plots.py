@@ -157,7 +157,7 @@ def gallery_figure(gallery, windows, key: str, before: int, fs: int, path) -> No
 
 def strip_figure(record, beats, key: str, start: int, seconds: int, path) -> None:
     """A stretch of one record with each beat marked by its predicted class; errors crossed."""
-    stop = start + seconds * record.fs
+    stop = min(start + seconds * record.fs, len(record.signal))
     t = np.arange(start, stop) / record.fs
     fig, ax = plt.subplots(figsize=(12, 3))
     ax.plot(t, record.signal[start:stop], color="black", linewidth=0.8)
@@ -303,3 +303,134 @@ def h3_figure(table, sets: dict[str, str], verdict_k: int, note: str, path) -> N
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=120)
     plt.close(fig)
+
+
+ACCENT = "#257de0"  # the headline model in the README figures
+CONTEXT = "#9c9c9c"  # every other row
+TEXT, TEXT_SOFT = "#191919", "#666666"
+SHADE = "#f2a600"
+
+
+def _dot_rows(ax, rows: list[dict], xlim: tuple[float, float]) -> None:
+    """Horizontal dots with error bars, top to bottom, each labelled with its value text."""
+    for y, row in enumerate(rows):
+        low, high = row["low"], row["high"]
+        filled = row.get("filled", True)
+        ax.hlines(y, low, high, color=row["colour"], linewidth=2)
+        ax.plot(
+            row["value"],
+            y,
+            "o",
+            markersize=8,
+            color=row["colour"],
+            markerfacecolor=row["colour"] if filled else "white",
+            markeredgewidth=2,
+        )
+        pad = 0.01 * (xlim[1] - xlim[0])
+        # Near the right edge the value text goes to the left of the bar, so it stays inside.
+        if high > xlim[0] + 0.78 * (xlim[1] - xlim[0]):
+            ax.text(low - pad, y - 0.22, row["text"], ha="right", va="center", fontsize=9)
+        else:
+            ax.text(high + pad, y, row["text"], va="center", fontsize=9)
+    ax.set_yticks(range(len(rows)), [row["label"] for row in rows], fontsize=9)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_xlim(*xlim)
+    ax.grid(axis="x", color="0.9", linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+
+def dot_panels_figure(panels: list[dict], size: tuple[float, float], path) -> None:
+    """Side-by-side panels of labelled dots with error bars.
+
+    Each panel has rows (label, value, low, high, text, colour and optionally filled), xlim,
+    xlabel and title, and optionally zero_line, divider (y, note) and legend (label: filled).
+    """
+    fig, axes = plt.subplots(1, len(panels), figsize=size, squeeze=False)
+    for ax, panel in zip(axes[0], panels, strict=True):
+        _dot_rows(ax, panel["rows"], panel["xlim"])
+        ax.set_xlabel(panel["xlabel"], fontsize=9)
+        ax.set_title(panel["title"], fontsize=9.5, loc="left")
+        if panel.get("zero_line"):
+            ax.axvline(0, color="0.4", linewidth=0.8)
+        if "divider" in panel:
+            y, note = panel["divider"]
+            ax.axhline(y, color="0.75", linewidth=0.8, linestyle="--")
+            ax.text(panel["xlim"][0] + 0.01, y - 0.05, note, fontsize=8, color=TEXT_SOFT)
+        for label, filled in panel.get("legend", {}).items():
+            face = ACCENT if filled else "white"
+            ax.plot([], [], "o", color=ACCENT, markerfacecolor=face, markeredgewidth=2, label=label)
+        if panel.get("legend"):
+            ax.legend(fontsize=8, frameon=False, loc="lower right")
+    _save_figure(fig, path)
+
+
+def served_strip_figure(record, beats, start: int, seconds: int, path) -> None:
+    """A stretch of one record as the served model saw it: label, set and flags per beat.
+
+    beats needs sample, aami_class, label, prediction_set ("" when empty), low_confidence and
+    out_of_range columns.
+    """
+    stop = min(start + seconds * record.fs, len(record.signal))
+    segment = record.signal[start:stop]
+    fig, ax = plt.subplots(figsize=(12, 3.6))
+    ax.plot(np.arange(start, stop) / record.fs, segment, color=TEXT, linewidth=0.8)
+    top, span = segment.max(), segment.max() - segment.min()
+    rows = {"annotated": 0.42, "predicted": 0.29, "prediction set": 0.16}
+    shown = beats[(beats["sample"] >= start) & (beats["sample"] < stop)]
+    for item in shown.itertuples():
+        x = item.sample / record.fs
+        if item.out_of_range:
+            ax.axvspan(x - 0.25, x + 0.45, color=SHADE, alpha=0.2, linewidth=0)
+        ax.text(
+            x,
+            top + rows["annotated"] * span,
+            item.aami_class,
+            ha="center",
+            fontsize=9,
+            color=TEXT_SOFT,
+        )
+        ax.text(
+            x,
+            top + rows["predicted"] * span,
+            item.label,
+            ha="center",
+            fontsize=9,
+            color=TEXT,
+            fontweight="bold",
+        )
+        ax.text(
+            x,
+            top + rows["prediction set"] * span,
+            "{" + item.prediction_set + "}",
+            ha="center",
+            fontsize=8.5,
+            color=TEXT,
+        )
+        if item.low_confidence:
+            ax.plot(x, top + 0.08 * span, "v", color=ACCENT, markersize=7)
+    labels_at = matplotlib.transforms.blended_transform_factory(ax.transAxes, ax.transData)
+    for name, height in rows.items():
+        ax.text(
+            -0.01,
+            top + height * span,
+            name,
+            transform=labels_at,
+            ha="right",
+            fontsize=8.5,
+            color=TEXT_SOFT,
+        )
+    ax.set_ylim(top=top + 0.52 * span)
+    ax.set_xlim(start / record.fs, stop / record.fs)
+    ax.set_yticks([tick for tick in ax.get_yticks() if segment.min() <= tick <= top])
+    ax.set(xlabel="time (s)")
+    ax.set_ylabel("mV")
+    ax.plot([], [], "v", color=ACCENT, label="low_confidence (empty set)")
+    if shown["out_of_range"].any():
+        ax.fill_between([], [], color=SHADE, alpha=0.2, label="out_of_range")
+    ax.legend(fontsize=8, frameon=False, loc="upper right", bbox_to_anchor=(1, -0.12), ncol=2)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    _save_figure(fig, path)

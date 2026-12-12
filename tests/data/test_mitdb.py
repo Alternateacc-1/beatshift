@@ -79,7 +79,7 @@ def test_features_cover_exactly_the_kept_ds1_beats():
     path = resolve_data_dir(load_config()) / "processed" / "features_ds1.parquet"
     if not path.exists():
         pytest.skip("features not built (run: python -m ecg features)")
-    drops_path = RESULTS_DIR / "edge_drops.csv"
+    drops_path = RESULTS_DIR / "dataset" / "edge_drops.csv"
     if not drops_path.exists():
         pytest.skip("edge drops not reported (run: python -m ecg preprocess-report)")
     features = pd.read_parquet(path)

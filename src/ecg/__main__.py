@@ -116,8 +116,9 @@ def run_build_beats() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
     folds_text = json.dumps(folds, indent=1) + "\n"
     (RESULTS_DIR / "folds.json").write_text(folds_text, encoding="utf-8", newline="\n")
-    counts.to_csv(RESULTS_DIR / "class_counts.csv", lineterminator="\n")
-    per_record_counts(table).to_csv(RESULTS_DIR / "class_counts_by_record.csv", lineterminator="\n")
+    counts.to_csv(results_path("dataset/class_counts.csv"), lineterminator="\n")
+    by_record = per_record_counts(table)
+    by_record.to_csv(results_path("dataset/class_counts_by_record.csv"), lineterminator="\n")
     print(counts)
 
 
@@ -139,8 +140,9 @@ def run_preprocess_report() -> None:
         keys = table[["db", "record"]].drop_duplicates().itertuples(index=False)
         lengths = {(db, rec): record_length(db, rec, raw_dir, cfg.fs) for db, rec in keys}
         drops = edge_drop_counts(table, lengths, cfg, config.causal)
-        drops.to_csv(RESULTS_DIR / "edge_drops.csv", lineterminator="\n")
-        mlflow.log_artifact(str(RESULTS_DIR / "edge_drops.csv"))
+        drops_path = results_path("dataset/edge_drops.csv")
+        drops.to_csv(drops_path, lineterminator="\n")
+        mlflow.log_artifact(str(drops_path))
         print(drops)
 
         shifts = []
@@ -167,8 +169,9 @@ def run_preprocess_report() -> None:
                     )
                 )
         summary = snap_shift_summary(pd.concat(shifts, ignore_index=True), cfg.fs)
-        summary.to_csv(RESULTS_DIR / "snap_shifts_ds1.csv", lineterminator="\n")
-        mlflow.log_artifact(str(RESULTS_DIR / "snap_shifts_ds1.csv"))
+        shifts_path = results_path("dataset/snap_shifts_ds1.csv")
+        summary.to_csv(shifts_path, lineterminator="\n")
+        mlflow.log_artifact(str(shifts_path))
     print(summary)
     print(f"preprocess_report: MLflow run {run.info.run_id}")
 
@@ -274,9 +277,16 @@ def labelled(table: pd.DataFrame, labels: dict) -> pd.DataFrame:
     return table
 
 
+def results_path(name: str) -> Path:
+    """Path of a file under results/ (name may include a subfolder), creating the folder."""
+    path = RESULTS_DIR / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def save_table(table: pd.DataFrame, name: str) -> None:
     """Write a table to results/ and log it to the active MLflow run."""
-    path = RESULTS_DIR / name
+    path = results_path(name)
     table.to_csv(path, float_format="%.4f", lineterminator="\n")
     mlflow.log_artifact(str(path))
 
@@ -317,8 +327,8 @@ def cv_run(
         labels = {**labels, "mlflow_run_id": run.info.run_id}
         pooled = labelled(pooled, labels)
         if results_name:
-            save_table(pooled, f"{results_name}.csv")
-            save_table(labelled(folds, labels), f"{results_name}_folds.csv")
+            save_table(pooled, f"cv/{results_name}.csv")
+            save_table(labelled(folds, labels), f"cv/{results_name}_folds.csv")
     print(f"{run_name}: MLflow run {run.info.run_id}")
     print(headline(pooled))
     return pooled
@@ -485,7 +495,7 @@ def run_leaky_stage(model: str) -> None:
             "n_features": len(columns),
             "mlflow_run_id": run.info.run_id,
         }
-        save_table(labelled(table, labels), "leaky.csv")
+        save_table(labelled(table, labels), "development/leaky.csv")
     print(f"leaky_gbm: MLflow run {run.info.run_id}")
     print(table.loc[["mean", "sd"], ["macro_f1", "macro_f1_nsv", "S_se", "S_ppv", "V_se", "F_f1"]])
 
@@ -507,7 +517,7 @@ def run_rr_ablation(model: str) -> None:
     with start_run(config, "rr_ablation_summary"):
         run_ids = table.loc["mean"].set_index("rr_features")["mlflow_run_id"]
         mlflow.log_params({f"run_{rr_set}": run_id for rr_set, run_id in run_ids.items()})
-        save_table(table, "rr_ablation.csv")
+        save_table(table, "development/rr_ablation.csv")
     summary = table.loc[["mean", "sd"]].set_index("rr_features", append=True)
     print(summary[["mlflow_run_id", "macro_f1", "macro_f1_nsv", "S_se", "S_ppv", "V_se", "V_ppv"]])
 
@@ -558,7 +568,7 @@ def run_calibrate(config: Config | None = None) -> None:
             }
         table = pd.DataFrame(rows).set_index(["model", "pipeline"])
         table["mlflow_run_id"] = run.info.run_id
-        save_table(table, "calibration.csv")
+        save_table(table, "development/calibration.csv")
         # Full precision: these are the temperatures the frozen ensembles use.
         text = json.dumps(temperatures, indent=1) + "\n"
         TEMPERATURES_PATH.write_text(text, encoding="utf-8", newline="\n")
@@ -828,11 +838,11 @@ def run_ood_window_check(config: Config | None = None) -> None:
         table["record_threshold_x"] = limit
         table["evaluation"] = OOD_WINDOW_LABEL
         table["mlflow_run_id"] = run.info.run_id
-        save_table(table, "ood_window_check.csv")
+        save_table(table, "development/ood_window_check.csv")
         records_table = pd.concat(per_record)
         records_table.index.name = "record"
         records_table["mlflow_run_id"] = run.info.run_id
-        save_table(records_table, "ood_window_check_records.csv")
+        save_table(records_table, "development/ood_window_check_records.csv")
     print(table.drop(columns=["evaluation", "mlflow_run_id"]).T)
     print(f"ood-window-check: MLflow run {run.info.run_id}")
 
@@ -932,7 +942,7 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser(
         "ood-window-check", help="out-of-range rule on 100-beat runs of DS1 (reference and XQRS)"
     )
-    h3 = stages.add_parser("h3", help="H3: a few labelled beats per patient (phase 6)")
+    h3 = stages.add_parser("h3", help="H3: a few labelled beats per patient (runs once)")
     h3.add_argument(
         "--dry-run", action="store_true", help="same code on three held-out DS1 records only"
     )
@@ -940,6 +950,9 @@ def main(argv: list[str] | None = None) -> None:
         "h3-breakdown", help="per-class F1 and the gain without record 232, from saved H3 output"
     )
     stages.add_parser("h3-figure", help="macro-F1 against k, from the saved H3 breakdown table")
+    stages.add_parser(
+        "readme-figures", help="hero, summary and served-model strip figures for the README"
+    )
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -999,6 +1012,10 @@ def main(argv: list[str] | None = None) -> None:
         from ecg.h3_breakdown import run_h3_figure
 
         run_h3_figure()
+    elif args.stage == "readme-figures":
+        from ecg.readme_figures import run_readme_figures
+
+        run_readme_figures()
 
 
 if __name__ == "__main__":

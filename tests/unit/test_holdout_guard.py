@@ -23,6 +23,7 @@ ALLOWED = {
     "final_report.py",  # tables and figures from the saved final-evaluation outputs
     "h3.py",  # H3 on the saved final-run DS2 outputs (phase 6)
     "h3_breakdown.py",  # per-class table from the saved H3 predictions (added at review)
+    "readme_figures.py",  # README figures from the saved final-run outputs (no model run)
     "uncertainty.py",  # conformal sets and OOD flags on the saved final-evaluation outputs
 }
 

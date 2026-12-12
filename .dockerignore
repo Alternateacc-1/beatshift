@@ -3,6 +3,7 @@
 !pyproject.toml
 !uv.lock
 !README.md
+!LICENSE
 !src/
 !configs/
 !models/ecg_cnn_causal_v1/model.onnx

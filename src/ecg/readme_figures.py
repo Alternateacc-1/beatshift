@@ -126,7 +126,9 @@ def hero_panels(numbers: dict) -> list[dict]:
     rows = [
         sd_row(numbers["leaky_gbm_offline"], "Random beat split, DS1\n(deliberately wrong)"),
         sd_row(numbers["cv_gbm_offline"], "Patients kept apart, DS1\n(grouped CV)"),
-        interval_row(numbers["ds2_gbm_offline"], "New patients, DS2", ACCENT),
+        interval_row(
+            numbers["ds2_gbm_offline"], "Test records, DS2\n(21 of 22 people new)", ACCENT
+        ),
     ]
     return [
         {
@@ -134,7 +136,7 @@ def hero_panels(numbers: dict) -> list[dict]:
             "xlim": (0.3, 1.0),
             "xlabel": "macro-F1 (N, S, V, F), gradient-boosted trees, offline pipeline",
             "title": "Error bars: SD over 3 seeds (DS1), 95 % record-bootstrap interval (DS2)",
-            "divider": (1.5, "same 22 patients above, different patients below"),
+            "divider": (1.5, "same 22 patients above, separate test records below"),
         }
     ]
 
@@ -161,7 +163,7 @@ def summary_panels(numbers: dict) -> list[dict]:
             "rows": left,
             "xlim": (0.4, 0.8),
             "xlabel": "macro-F1 (N, S, V, F) on DS2, 95 % record-bootstrap interval",
-            "title": "New patients (MIT-BIH DS2, 22 records)",
+            "title": "MIT-BIH DS2: 22 test records, 21 people not in training",
         },
         {
             "rows": right,

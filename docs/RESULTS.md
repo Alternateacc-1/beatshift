@@ -11,7 +11,7 @@ Contents:
 - [Uncertainty and shift](#uncertainty-and-shift-descriptive)
 - [Patient adaptation (H3)](#patient-adaptation-h3)
 - [Development results (DS1 only)](#development-results-ds1-only)
-- [Figures in the README](#figures-in-the-readme) and [files](#files)
+- [Size and speed](#size-and-speed), [summary figures and strips](#summary-figures-and-strips) and [files](#files)
 
 ## What was run
 
@@ -455,7 +455,23 @@ Each model's probabilities are rescaled by one temperature T, fitted on its DS1 
 
 A record-level bootstrap of the GBM − CNN difference in macro-F1 on DS1 gives 0.026, 95 % interval [−0.013, 0.063]. The planned test-set comparison can only separate the models if this interval is narrow enough; it is not (√2 × width = 0.108 > 0.10), so the GBM-vs-CNN comparison on the test sets will be reported as descriptive, as the analysis plan says it must be in that case. Source: `results/h2_power.csv`.
 
-## Figures in the README
+## Size and speed
+
+On the development laptop's CPU (`results/development/benchmark.csv`). Both are 15-member causal ensembles; a strip's time covers XQRS, features and model.
+
+| | Causal CNN (served) | Causal GBM |
+|---|---|---|
+| Size | 427,740 parameters; ONNX file 1.8 MB | 9,552 trees; 16.5 MB of model files |
+| Model only, one beat (median / 95th percentile) | 0.92 / 1.19 ms | 22.2 / 23.3 ms |
+| 30-minute record 101 (1,854 beats) | 6.2 s | 5.2 s |
+| 30-minute record 215 (3,337 beats) | 17.9 s | 16.5 s |
+| Peak memory, serving record 101 | 350 MB | 203 MB |
+
+Most of a strip's time goes into the features: the template-correlation feature compares each beat with the median of all earlier beats, so the time grows with the square of the number of beats.
+
+## Summary figures and strips
+
+The README shows `banner.png` (the 0.948, 0.508 and 0.534 above, rounded to two places) and `strip_232_simple.png`, a plain version of the record 232 strip below with one label per beat, wrong labels marked and low-confidence beats marked "?". The detailed versions:
 
 ![The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the 22 DS2 test records](../reports/figures/hero.png)
 

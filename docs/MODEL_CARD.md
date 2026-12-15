@@ -84,6 +84,7 @@ DS2 and INCART rates were measured on reference beat positions (`results/uncerta
 - **F beats** are almost never recognised (F-F1 about 0 on DS2): F beats come mostly from one patient in each database (208 in DS1, 213 in DS2).
 - **Noise.** XQRS finds "beats" in pure noise (5,085 in 30 minutes of Gaussian noise, `results/development/benchmark.csv`), and the model labels them. On 5 minutes of such noise every beat is out of range and the warning fires (a test checks this), but short or partly noisy strips can pass unwarned.
 - **Detection errors.** Missed or extra XQRS detections change the RR features of the neighbouring beats; on DS2, V sensitivity drops from 0.948 (reference beats) to 0.901 (XQRS beats).
+- **Possibly under-trained.** On DS1 the CNN stopped early on most folds (best epoch 1–5).
 - **Different amplitude or lead.** Inputs not in mV, or from another lead, change the waveform the model sees.
 
 ## Patient adaptation (research only)

@@ -27,7 +27,7 @@ DS2 was used again after that run:
 - H3 was a separate registered run on DS2 with its own models, also run once ([Patient adaptation](#patient-adaptation-h3)).
 - The API was run twice on the start of DS2 record 100 by mistake, in a smoke test. The predicted labels were printed, but no score was computed and nothing was changed because of them.
 
-Both are recorded in the [Deviations](PREREGISTRATION.md#deviations) section of the pre-registration.
+The H3 rule is part of the frozen plan. Its later clarifications and the two smoke tests are recorded in the plan's [Deviations](PREREGISTRATION.md#deviations) section.
 
 Scored beats:
 - MIT-BIH DS2: 22 records (21 people not in training, plus record 202, the same man as DS1 record 201), 49,491 beats.

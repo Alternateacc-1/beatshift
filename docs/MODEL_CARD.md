@@ -33,10 +33,10 @@ Research demo. Not a medical device. Not for diagnosis.
 | Licence | Open Data Commons Attribution 1.0 | Open Data Commons Attribution 1.0 |
 | Subjects | 47 subjects, 48 half-hour records; 44 used (paced 102, 104, 107, 217 excluded) | 32 patients, 75 half-hour records |
 | Lead, rate | MLII, 360 Hz | II, 257 Hz, resampled to 360 Hz |
-| Role | DS1 (22 records): training, model selection, calibration, conformal and out-of-range fitting. DS2 (22 records): test, evaluated once | external test, evaluated once |
+| Role | DS1 (22 records): training, model selection, calibration, conformal and out-of-range fitting. DS2 (22 records, 21 people not in training): test, one main evaluation, then H3 as a separate registered run | external test, evaluated once |
 | Beats N / S / V / F / Q | DS1 45,866 / 944 / 3,788 / 415 / 8; DS2 44,259 / 1,837 / 3,221 / 388 / 7 | 153,704 / 1,960 / 20,011 / 219 / 6 |
 
-Known quirks: records 201 (DS1) and 202 (DS2) come from the same man, so DS2 is also reported without 202. Record 114 has its leads swapped, so leads are always picked by name. INCART beat labels were corrected by hand, but its beat positions were placed by an algorithm, so R peaks are snapped to the local maximum. Counts: `results/dataset/class_counts.csv`.
+Known quirks: records 201 (DS1) and 202 (DS2) come from the same man, so DS2 is also reported without 202. DS2 record 100 was also run through the API twice by mistake, with no score computed ([Deviations](PREREGISTRATION.md#deviations)). Record 114 has its leads swapped, so leads are always picked by name. INCART beat labels were corrected by hand, but its beat positions were placed by an algorithm, so R peaks are snapped to the local maximum. Counts: `results/dataset/class_counts.csv`.
 
 ## Performance
 

@@ -15,13 +15,19 @@ Contents:
 
 ## What was run
 
-The test sets were evaluated once, on 2026-12-11, by `python -m ecg final-eval` at commit `9d083c0` (MLflow run `dd86afc98d3948dd8ed9a01483ec23ed`, tag `evaluation=final-holdout`). The results are in `results/final/` (commit tagged `final-evaluation`).
+The main evaluation on DS2 and INCART ran once, on 2026-12-11, by `python -m ecg final-eval` at commit `9d083c0` (MLflow run `dd86afc98d3948dd8ed9a01483ec23ed`, tag `evaluation=final-holdout`). The results are in `results/final/` (commit tagged `final-evaluation`).
 
 Before that run:
 - the analysis plan was frozen in [`docs/PREREGISTRATION.md`](PREREGISTRATION.md) (tag `preregistration-frozen`, commit `0b98ae1`);
 - its clarifications (Deviations, 2026-12-11, points 1–12) were committed and pushed.
 
 The run started from the pushed `main`. It checked the SHA-256 of all 60 frozen model files and the two DS1-fitted files, and the fitted temperatures, against the registered values. It did not stop, and it was not run again.
+
+DS2 was used again after that run:
+- H3 was a separate registered run on DS2 with its own models, also run once ([Patient adaptation](#patient-adaptation-h3)).
+- The API was run twice on the start of DS2 record 100 by mistake, in a smoke test. The predicted labels were printed, but no score was computed and nothing was changed because of them.
+
+Both are recorded in the [Deviations](PREREGISTRATION.md#deviations) section of the pre-registration.
 
 Scored beats:
 - MIT-BIH DS2: 22 records (21 people not in training, plus record 202, the same man as DS1 record 201), 49,491 beats.

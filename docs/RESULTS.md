@@ -81,9 +81,9 @@ Per class (point values; Se = sensitivity, +P = positive predictive value):
 
 Accuracy is 0.94–0.98 in every row, because most beats are normal, so it is not used as a headline. Balanced accuracy, MCC and per-class FPR are in `results/final/scores.csv`.
 
-**F beats fail on DS2 for every model.** F-F1 is 0.015 at best, because the four ensembles call 368–383 of the 388 DS2 F beats (95–99 %) normal (`reports/figures/confusion_ds2.png`). There are two reasons:
+**F beats fail on DS2 for every model.** F-F1 is 0.015 at best, because the four ensembles call 368–383 of the 388 DS2 F beats (95–99 %) normal (`reports/figures/confusion_ds2.png`). Two things probably explain it:
 - F beats are rare, and in both halves of MIT-BIH they come mostly from one person. In training, 371 of the 413 scored DS1 F beats are from record 208. In the test set, 362 of the 388 DS2 F beats are from record 213.
-- The models have therefore learned one patient's fusion beats, and those don't carry over to another patient's.
+- The models may therefore have learned one patient's fusion beats, which don't carry over to another patient's. This was not tested.
 
 So the 4-class macro-F1 on DS2 is close to the mean of three working classes and a zero, and the N, S, V number shows the rest.
 
@@ -413,7 +413,7 @@ Macro-F1 and S-F1 at every k (DS2, 22 records, 41,486 test beats; S-F1 has no ve
 
 ### Why the split matters
 
-The same LightGBM model on the same 22 DS1 patients (46 features: 6 RR-interval features and 40 beat-shape features). Only the way the beats are split changes.
+The same LightGBM model on the same 22 DS1 patients (46 features: 6 RR-interval features and 40 beat-shape features). The main change is how the beats are split. The two rows also differ in size: the random split trains on 72 % of the beats and scores 20 %, while grouped CV trains on three of the five folds and scores every beat once.
 
 | Evaluation | Model | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | S Se / +P | V Se / +P | Notes |
 |---|---|---|---|---|---|---|
@@ -431,7 +431,7 @@ What the gap shows:
 
 Two models: the LightGBM above, and a small 1D CNN (four convolution blocks on a 0.7 s beat window plus the RR features, about 28,500 parameters). Each runs in two pipelines:
 - **offline**: zero-phase filtering and features that may use the whole record, including the next RR interval;
-- **causal**: everything a beat uses comes from the signal up to 0.45 s after its R peak (forward-only filter, amplitude scale from the previous 10 s, RR intervals from earlier beats only). The classifier could therefore run on a live monitor, but the R-peak detector the API uses (XQRS) is not causal, and a beat's label only comes out once the next beat has been detected (see the model card).
+- **causal**: everything a beat uses comes from the signal up to 0.45 s after its R peak (forward-only filter, amplitude scale from the previous 10 s, RR intervals from earlier beats only). This covers the classifier only: the R-peak detector the API uses (XQRS) is not causal, and a beat's label only comes out once the next beat has been detected (see the model card). It has not been run on a live signal.
 
 | Model | Pipeline | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | S Se / +P | V Se / +P |
 |---|---|---|---|---|---|

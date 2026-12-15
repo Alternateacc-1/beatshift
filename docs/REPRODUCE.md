@@ -60,7 +60,7 @@ The 45 CNN trainings take about 8 minutes on an RTX 3050 laptop GPU, and `h3` ab
 
 ## Which command makes which result
 
-**Run once.** `final-eval` and `h3` evaluate the test sets and refuse to start if `results/final/` or `results/h3/` already holds a run. Their `--dry-run` options run the same code on DS1 records only. Files marked *pinned* are named in the pre-registration and stay at the top of `results/`. `final-eval` and `uncertainty` refuse to run if the SHA-256 of `conformal_thresholds.json` or `ood_bands.json` differs from the registered value, and `final-eval` also checks the temperatures and the SHA-256 of all 60 frozen model files. Rerunning `build-beats`, `calibrate`, `power-check`, `conformal` or `ood` overwrites their pinned files without asking; `git diff results/` shows whether anything changed.
+**Run once.** `final-eval` and `h3` evaluate the test sets and refuse to start if `results/final/` or `results/h3/` already holds a run. `final-eval --force` allows one rerun after a bug fix, with both runs reported; it has not been used. Their `--dry-run` options run the same code on DS1 records only. Files marked *pinned* are named in the pre-registration and stay at the top of `results/`. `final-eval` and `uncertainty` refuse to run if the SHA-256 of `conformal_thresholds.json` or `ood_bands.json` differs from the registered value, and `final-eval` also checks the temperatures and the SHA-256 of all 60 frozen model files. Rerunning `build-beats`, `calibrate`, `power-check`, `conformal` or `ood` overwrites their pinned files without asking; `git diff results/` shows whether anything changed.
 
 | Result | Command | Notes |
 |---|---|---|

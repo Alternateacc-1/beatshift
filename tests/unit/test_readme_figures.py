@@ -3,7 +3,14 @@ import pandas as pd
 
 from ecg import plots
 from ecg.data.records import Record
-from ecg.readme_figures import hero_panels, interval_text, summary_panels, typical_record
+from ecg.readme_figures import (
+    banner_rows,
+    hero_panels,
+    interval_text,
+    simple_strip_title,
+    summary_panels,
+    typical_record,
+)
 
 
 def toy_numbers() -> dict:
@@ -90,3 +97,29 @@ def test_strip_figures_stop_at_the_end_of_the_record(tmp_path):
     plots.served_strip_figure(record, beats, late_start, 10, tmp_path / "served.png")
     plots.strip_figure(record, beats, "label", late_start, 10, tmp_path / "strip.png")
     assert (tmp_path / "served.png").exists() and (tmp_path / "strip.png").exists()
+
+
+def test_banner_shows_the_three_headline_scores_with_the_fair_ones_accented(tmp_path):
+    rows = banner_rows(toy_numbers())
+    assert [row["value"] for row in rows] == [0.95, 0.51, 0.55]
+    assert [row["accent"] for row in rows] == [False, True, True]
+    ecg = np.sin(np.arange(3600) / 20)
+    plots.banner_figure(rows, ecg, "tagline", "footnote", tmp_path / "banner.png")
+    assert (tmp_path / "banner.png").stat().st_size > 0
+
+
+def test_simple_strip_title_counts_s_beats_called_normal():
+    shown = pd.DataFrame({"aami_class": ["S", "S", "S", "N"], "label": ["N", "S", "N", "N"]})
+    assert simple_strip_title(shown).endswith("calls 2 of 3 S beats normal")
+
+
+def test_simple_strip_marks_wrong_beats_only(monkeypatch):
+    record, beats = toy_strip()
+    beats.loc[2, "aami_class"] = "S"
+    saved = {}
+    monkeypatch.setattr(plots, "_save_figure", lambda fig, path: saved.update(fig=fig))
+    plots.simple_strip_figure(record, beats, 0, 10, "title", None)
+    texts = [text.get_text() for text in saved["fig"].axes[0].texts]
+    assert texts.count("✕ true S") == 1
+    in_strip = beats[beats["sample"] < 10 * record.fs]
+    assert texts.count("?") == int(in_strip["low_confidence"].sum())

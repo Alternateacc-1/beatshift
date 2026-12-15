@@ -367,6 +367,123 @@ def dot_panels_figure(panels: list[dict], size: tuple[float, float], path) -> No
     _save_figure(fig, path)
 
 
+BANNER_BACK, BANNER_TRACK = "#0e1622", "#1c2736"
+BANNER_TEXT, BANNER_SOFT, BANNER_GREY = "#ffffff", "#9aa6b6", "#7d8898"
+BANNER_ECG = "#2b5d94"
+BANNER_ACCENT = "#3a8bea"  # ACCENT, a little lighter so it holds up on the dark background
+
+
+def banner_figure(rows: list[dict], ecg: np.ndarray, tagline: str, footnote: str, path) -> None:
+    """The README banner and social preview: title, an ECG line, and one bar per score.
+
+    Each row has label, note, value (0 to 1) and accent (True for the fair scores). The
+    figure is 1280 x 640 px at dpi 100, with a solid background for light and dark mode.
+    """
+    fig = plt.figure(figsize=(12.8, 6.4), facecolor=BANNER_BACK)
+    fig.text(0.055, 0.85, "BeatShift", fontsize=44, fontweight="bold", color=BANNER_TEXT)
+    line = fig.add_axes((0, 0.6, 1, 0.22))
+    line.plot(ecg, color=BANNER_ECG, linewidth=1.6)
+    line.set_xlim(0, len(ecg) - 1)
+    line.axis("off")
+    fig.text(0.055, 0.5, tagline, fontsize=21, fontweight="bold", color=BANNER_TEXT)
+    bar_left, bar_width, bar_height = 0.335, 0.55, 0.068
+    for i, row in enumerate(rows):
+        y = 0.375 - i * 0.12
+        fig.text(0.055, y + 0.012, row["label"], fontsize=16, fontweight="bold", color=BANNER_TEXT)
+        fig.text(0.055, y - 0.035, row["note"], fontsize=11.5, color=BANNER_SOFT)
+        bar = fig.add_axes((bar_left, y - 0.03, bar_width, bar_height))
+        bar.set_xlim(0, 1)
+        bar.set_ylim(0, 1)
+        bar.axis("off")
+        colour = BANNER_ACCENT if row["accent"] else BANNER_GREY
+        bar.add_patch(plt.Rectangle((0, 0), 1, 1, color=BANNER_TRACK))
+        bar.add_patch(plt.Rectangle((0, 0), row["value"], 1, color=colour))
+        bar.text(
+            row["value"] + 0.02,
+            0.5,
+            f"{row['value']:.2f}",
+            fontsize=26,
+            fontweight="bold",
+            color=BANNER_TEXT,
+            va="center",
+        )
+    fig.text(0.055, 0.035, footnote, fontsize=11, color=BANNER_SOFT)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=100, facecolor=BANNER_BACK)
+    plt.close(fig)
+
+
+STRIP_COLOURS = {"N": "#7d8898", "S": "#ec6a2c", "V": ACCENT, "F": "#8a5cc7"}
+CLASS_LONG = {"N": "Normal", "S": "Supraventricular", "V": "Ventricular", "F": "Fusion"}
+WRONG = "#d62828"
+
+
+def simple_strip_figure(record, beats, start: int, seconds: int, title: str, path) -> None:
+    """A plain strip for the README: one coloured label per beat, wrong and unsure beats marked.
+
+    beats needs sample, aami_class, label and low_confidence columns.
+    """
+    stop = min(start + seconds * record.fs, len(record.signal))
+    segment = record.signal[start:stop]
+    shown = beats[(beats["sample"] >= start) & (beats["sample"] < stop)]
+    fig, ax = plt.subplots(figsize=(12.8, 4.6), facecolor="white")
+    ax.plot(np.arange(start, stop) / record.fs, segment, color=TEXT, linewidth=1)
+    top, span = segment.max(), segment.max() - segment.min()
+    label_y, wrong_y, unsure_y = top + 0.42 * span, top + 0.24 * span, top + 0.62 * span
+    for item in shown.itertuples():
+        x = item.sample / record.fs
+        ax.text(
+            x,
+            label_y,
+            item.label,
+            ha="center",
+            va="center",
+            fontsize=13,
+            fontweight="bold",
+            color="white",
+            bbox={
+                "boxstyle": "round,pad=0.35",
+                "facecolor": STRIP_COLOURS[item.label],
+                "edgecolor": WRONG if item.label != item.aami_class else "none",
+                "linewidth": 2.5,
+            },
+        )
+        if item.label != item.aami_class:
+            ax.text(
+                x,
+                wrong_y,
+                f"✕ true {item.aami_class}",
+                ha="center",
+                va="center",
+                fontsize=10,
+                color=WRONG,
+                fontweight="bold",
+            )
+        if item.low_confidence:
+            ax.text(x, unsure_y, "?", ha="center", va="center", fontsize=15, color=TEXT_SOFT)
+    ax.set_ylim(segment.min() - 0.05 * span, top + 0.72 * span)
+    ax.set_xlim(start / record.fs - 0.2, stop / record.fs)
+    ax.axis("off")
+    ax.set_title(title, loc="left", fontsize=15, fontweight="bold", color=TEXT, pad=4)
+    classes = [c for c in STRIP_COLOURS if c in set(shown["label"]) | set(shown["aami_class"])]
+    for c in classes:
+        ax.plot([], [], "s", markersize=11, color=STRIP_COLOURS[c], label=CLASS_LONG[c])
+    ax.plot([], [], "s", markersize=11, color="white", markeredgecolor=WRONG, label="wrong label")
+    ax.plot(
+        [], [], marker="$?$", linestyle="none", markersize=10, color=TEXT_SOFT, label="model unsure"
+    )
+    ax.legend(
+        fontsize=11,
+        frameon=False,
+        loc="upper left",
+        bbox_to_anchor=(0, 0.02),
+        ncol=len(classes) + 2,
+        handletextpad=0.4,
+        columnspacing=1.6,
+    )
+    _save_figure(fig, path)
+
+
 def served_strip_figure(record, beats, start: int, seconds: int, path) -> None:
     """A stretch of one record as the served model saw it: label, set and flags per beat.
 

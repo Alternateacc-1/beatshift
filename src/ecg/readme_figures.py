@@ -1,6 +1,8 @@
 """The README figures, from committed results and the saved final-run outputs.
 
-hero.png shows the leakage gap, summary.png the DS2 scores and the H3 gains, and two strips
+banner.png (also the repository's social preview) shows the three headline scores over
+twelve seconds of a DS1 record, and strip_232_simple.png is a plain version of the record 232
+strip. hero.png shows the leakage gap, summary.png the DS2 scores and the H3 gains, and two strips
 show ten seconds of a DS2 record as the served model (the causal CNN) saw it in the final
 run: a typical record (per-record macro-F1 at the median) and record 232, which holds most of
 DS2's S beats. Each strip is the 10 s with the most S beats. No model is run: labels and
@@ -35,6 +37,7 @@ from ecg.uncertainty import (
 
 FIGURES_DIR = REPO_ROOT / "reports" / "figures"
 SERVED = "cnn_causal"
+BANNER_RECORD, BANNER_SECONDS = "119", 12  # a DS1 (training) record with two V beats
 VARIANTS = [("gbm", "offline"), ("gbm", "causal"), ("cnn", "offline"), ("cnn", "causal")]
 
 
@@ -176,6 +179,44 @@ def summary_panels(numbers: dict) -> list[dict]:
     ]
 
 
+def banner_rows(numbers: dict) -> list[dict]:
+    """The three headline scores: random split, grouped CV (DS1) and DS2, offline GBM."""
+    return [
+        {
+            "label": "Same people",
+            "note": "in training and test",
+            "value": numbers["leaky_gbm_offline"]["value"],
+            "accent": False,
+        },
+        {
+            "label": "People kept apart",
+            "note": "same data, fair split",
+            "value": numbers["cv_gbm_offline"]["value"],
+            "accent": True,
+        },
+        {
+            "label": "Separate test set",
+            "note": "22 other recordings",
+            "value": numbers["ds2_gbm_offline"]["value"],
+            "accent": True,
+        },
+    ]
+
+
+BANNER_TAGLINE = "A heartbeat classifier looks great until you test it on new people."
+BANNER_FOOTNOTE = (
+    "Score: macro-F1, 1.00 is perfect. Same type of model each time. "
+    "21 of the 22 test recordings are from people not in training."
+)
+
+
+def simple_strip_title(shown: pd.DataFrame) -> str:
+    """Title naming how many annotated S beats in the strip the model calls N."""
+    s_beats = shown[shown["aami_class"] == "S"]
+    called_n = int((s_beats["label"] == "N").sum())
+    return f"Test record {S_RECORD}: the model calls {called_n} of {len(s_beats)} S beats normal"
+
+
 def typical_record(per_record: pd.DataFrame) -> str:
     """The DS2 record whose causal-CNN macro-F1 is closest to the median over records.
 
@@ -204,7 +245,7 @@ def served_beats(config: Config) -> pd.DataFrame:
 
 
 def run_readme_figures(config: Config | None = None) -> None:
-    """Write hero.png, summary.png and the two served-model strips to reports/figures/."""
+    """Write the banner, hero.png, summary.png and the served-model strips to reports/figures/."""
     config = config or load_config()
     numbers = plotted_numbers()
     beats = served_beats(config)
@@ -212,17 +253,28 @@ def run_readme_figures(config: Config | None = None) -> None:
     strips = {"strip_served_typical.png": typical_record(per_record)}
     strips["strip_served_232.png"] = S_RECORD
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    raw_dir = resolve_data_dir(config) / "raw"
     with start_run(config, "readme-figures") as run:
+        banner_record = read_record("mitdb", BANNER_RECORD, raw_dir, config.signal.fs)
+        ecg = banner_record.signal[: BANNER_SECONDS * banner_record.fs]
+        rows = banner_rows(numbers)
+        plots.banner_figure(rows, ecg, BANNER_TAGLINE, BANNER_FOOTNOTE, FIGURES_DIR / "banner.png")
+        mlflow.log_param("banner_record", BANNER_RECORD)
         plots.dot_panels_figure(hero_panels(numbers), (8, 2.9), FIGURES_DIR / "hero.png")
         plots.dot_panels_figure(summary_panels(numbers), (13, 3.6), FIGURES_DIR / "summary.png")
         for name, record_name in strips.items():
-            record = read_record(
-                "mitdb", record_name, resolve_data_dir(config) / "raw", config.signal.fs
-            )
+            record = read_record("mitdb", record_name, raw_dir, config.signal.fs)
             start = strip_start(beats, record_name, record.fs)
             shown = beats[beats["record"] == record_name]
             plots.served_strip_figure(record, shown, start, STRIP_SECONDS, FIGURES_DIR / name)
             mlflow.log_param(name.removesuffix(".png"), record_name)
-        for name in ("hero.png", "summary.png", *strips):
+        record = read_record("mitdb", S_RECORD, raw_dir, config.signal.fs)
+        start = strip_start(beats, S_RECORD, record.fs)
+        shown = beats[beats["record"] == S_RECORD]
+        stop = start + STRIP_SECONDS * record.fs
+        title = simple_strip_title(shown[(shown["sample"] >= start) & (shown["sample"] < stop)])
+        path = FIGURES_DIR / "strip_232_simple.png"
+        plots.simple_strip_figure(record, shown, start, STRIP_SECONDS, title, path)
+        for name in ("banner.png", "hero.png", "summary.png", *strips, "strip_232_simple.png"):
             mlflow.log_artifact(str(FIGURES_DIR / name))
     print(f"readme-figures: MLflow run {run.info.run_id}")

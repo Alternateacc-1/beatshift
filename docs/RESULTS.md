@@ -24,7 +24,7 @@ Before that run:
 The run started from the pushed `main`. It checked the SHA-256 of all 60 frozen model files and the two DS1-fitted files, and the fitted temperatures, against the registered values. It did not stop, and it was not run again.
 
 Scored beats:
-- MIT-BIH DS2: 22 records, 49,491 beats.
+- MIT-BIH DS2: 22 records (21 people not in training, plus record 202, the same man as DS1 record 201), 49,491 beats.
 - INCART: 75 records from 32 patients, 175,161 beats.
 
 The edge rule dropped 214 DS2 beats and 733 INCART beats. The unusable-scale rule dropped none. Q beats (7 in DS2, 6 in INCART) were predicted but not scored.
@@ -451,9 +451,9 @@ A record-level bootstrap of the GBM − CNN difference in macro-F1 on DS1 gives 
 
 ## Figures in the README
 
-![The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the unseen DS2 patients](../reports/figures/hero.png)
+![The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the 22 DS2 test records](../reports/figures/hero.png)
 
-*The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the unseen DS2 patients.*
+*The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the 22 DS2 test records. 21 of them come from people not in training; record 202 is the same man as DS1 record 201.*
 
 ![Left: DS2 macro-F1 of the four ensembles, the served causal CNN in blue. Right: the H3 gains at k = 100; open circles were added at review and are not registered](../reports/figures/summary.png)
 

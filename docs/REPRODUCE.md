@@ -83,6 +83,6 @@ The 45 CNN trainings take about 8 minutes on an RTX 3050 laptop GPU, and `h3` ab
 | `results/h3/*` | `h3` | **run once** |
 | `results/analysis/h3_breakdown.csv` | `h3-breakdown` | from the saved H3 predictions |
 | `reports/figures/h3_f1_vs_k.png` | `h3-figure` | |
-| figures `banner`, `hero`, `summary`, `strip_served_typical`, `strip_served_232`, `strip_232_simple` | `readme-figures` | from committed results and the saved final-run outputs |
+| figures `banner`, `hero`, `summary`, `strip_served_typical`, `strip_served_232`, `strip_typical_simple`, `strip_232_simple` | `readme-figures` | from committed results and the saved final-run outputs |
 
 `build-beats` needs both databases because it also counts the INCART labels. `final-report`, `uncertainty`, `h3-breakdown` and `readme-figures` read saved outputs only and never run a model on the test sets.

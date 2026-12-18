@@ -10,6 +10,7 @@ from ecg.readme_figures import (
     simple_strip_title,
     summary_panels,
     typical_record,
+    typical_strip_title,
 )
 
 
@@ -123,3 +124,8 @@ def test_simple_strip_marks_wrong_beats_only(monkeypatch):
     assert texts.count("✕ true S") == 1
     in_strip = beats[beats["sample"] < 10 * record.fs]
     assert texts.count("?") == int(in_strip["low_confidence"].sum())
+
+
+def test_typical_strip_title_counts_correct_labels():
+    shown = pd.DataFrame({"aami_class": ["S", "N", "V"], "label": ["V", "N", "V"]})
+    assert typical_strip_title(shown, "210").endswith("210: 2 of 3 beats labelled correctly")

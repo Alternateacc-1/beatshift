@@ -398,8 +398,10 @@ def banner_figure(rows: list[dict], ecg: np.ndarray, tagline: str, footnote: str
         colour = BANNER_ACCENT if row["accent"] else BANNER_GREY
         bar.add_patch(plt.Rectangle((0, 0), 1, 1, color=BANNER_TRACK))
         bar.add_patch(plt.Rectangle((0, 0), row["value"], 1, color=colour))
+        # A value near the end of the track gets its label just past the track instead.
+        label_x = row["value"] + 0.02 if row["value"] < 0.85 else 1.02
         bar.text(
-            row["value"] + 0.02,
+            label_x,
             0.5,
             f"{row['value']:.2f}",
             fontsize=26,

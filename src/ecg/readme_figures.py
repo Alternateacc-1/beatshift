@@ -1,14 +1,14 @@
 """The README figures, from committed results and the saved final-run outputs.
 
 banner.png (also the repository's social preview) shows the three headline scores over
-twelve seconds of a DS1 record, and strip_232_simple.png is a plain version of the record 232
-strip. hero.png shows the leakage gap, summary.png the DS2 scores and the H3 gains, and two strips
-show ten seconds of a DS2 record as the served model (the causal CNN) saw it in the final
-run: a typical record (per-record macro-F1 at the median) and record 232, which holds most of
-DS2's S beats. Each strip is the 10 s with the most S beats. No model is run: labels and
-prediction sets come from the saved logits with the frozen temperature and q, and the
-out-of-range flags from the saved beat signals with the frozen DS1 bands, exactly as in the
-uncertainty stage.
+twelve seconds of a DS1 record. hero.png shows the leakage gap, summary.png the DS2 scores
+and the H3 gains. Two strips show ten seconds of a DS2 record as the served model (the causal
+CNN) saw it in the final run: a typical record (per-record macro-F1 at the median) and record
+232, which holds most of DS2's S beats. Each strip is the 10 s with the most S beats, and each
+also gets a plain version (strip_typical_simple.png, strip_232_simple.png). No model is run:
+labels and prediction sets come from the saved logits with the frozen temperature and q, and
+the out-of-range flags from the saved beat signals with the frozen DS1 bands, exactly as in
+the uncertainty stage.
 """
 
 import json
@@ -217,6 +217,12 @@ def simple_strip_title(shown: pd.DataFrame) -> str:
     return f"Test record {S_RECORD}: the model calls {called_n} of {len(s_beats)} S beats normal"
 
 
+def typical_strip_title(shown: pd.DataFrame, record: str) -> str:
+    """Title naming how many beats in the strip the model labels correctly."""
+    right = int((shown["label"] == shown["aami_class"]).sum())
+    return f"A typical test record, {record}: {right} of {len(shown)} beats labelled correctly"
+
+
 def typical_record(per_record: pd.DataFrame) -> str:
     """The DS2 record whose causal-CNN macro-F1 is closest to the median over records.
 
@@ -250,8 +256,9 @@ def run_readme_figures(config: Config | None = None) -> None:
     numbers = plotted_numbers()
     beats = served_beats(config)
     per_record = pd.read_csv(RESULTS_DIR / "final" / "per_record.csv", dtype={"record": str})
-    strips = {"strip_served_typical.png": typical_record(per_record)}
-    strips["strip_served_232.png"] = S_RECORD
+    typical = typical_record(per_record)
+    strips = {"strip_served_typical.png": typical, "strip_served_232.png": S_RECORD}
+    simple = {typical: "strip_typical_simple.png", S_RECORD: "strip_232_simple.png"}
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     raw_dir = resolve_data_dir(config) / "raw"
     with start_run(config, "readme-figures") as run:
@@ -268,13 +275,14 @@ def run_readme_figures(config: Config | None = None) -> None:
             shown = beats[beats["record"] == record_name]
             plots.served_strip_figure(record, shown, start, STRIP_SECONDS, FIGURES_DIR / name)
             mlflow.log_param(name.removesuffix(".png"), record_name)
-        record = read_record("mitdb", S_RECORD, raw_dir, config.signal.fs)
-        start = strip_start(beats, S_RECORD, record.fs)
-        shown = beats[beats["record"] == S_RECORD]
-        stop = start + STRIP_SECONDS * record.fs
-        title = simple_strip_title(shown[(shown["sample"] >= start) & (shown["sample"] < stop)])
-        path = FIGURES_DIR / "strip_232_simple.png"
-        plots.simple_strip_figure(record, shown, start, STRIP_SECONDS, title, path)
-        for name in ("banner.png", "hero.png", "summary.png", *strips, "strip_232_simple.png"):
+            stop = start + STRIP_SECONDS * record.fs
+            in_strip = shown[(shown["sample"] >= start) & (shown["sample"] < stop)]
+            if record_name == S_RECORD:
+                title = simple_strip_title(in_strip)
+            else:
+                title = typical_strip_title(in_strip, record_name)
+            path = FIGURES_DIR / simple[record_name]
+            plots.simple_strip_figure(record, shown, start, STRIP_SECONDS, title, path)
+        for name in ("banner.png", "hero.png", "summary.png", *strips, *simple.values()):
             mlflow.log_artifact(str(FIGURES_DIR / name))
     print(f"readme-figures: MLflow run {run.info.run_id}")

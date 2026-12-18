@@ -18,9 +18,15 @@ Each beat is labelled normal (N), supraventricular (S), ventricular (V) or fusio
 
 **This is a research project, not a medical device.**
 
-![Ten seconds of test record 232: the model labels each beat, calls 13 of the 14 S beats normal, and is unsure about 4 beats](reports/figures/strip_232_simple.png)
+Two 10 s strips from the test set, labelled by the API's model. They come from the saved outputs of the main evaluation; no new prediction was made. A red box marks a wrong label, with the true class below it. "?" marks a beat the model is unsure about.
 
-*The API's model on 10 s of test record 232, from the saved outputs of the main evaluation; no new prediction. A red box marks a wrong label, with the true class below it. "?" marks a beat the model is unsure about. This recording holds 75 % of the test set's S beats.*
+**A typical recording.** Record 210 is the test record whose score under this model is closest to the median of the 22 (210 and 233 tie; the lower number is taken). The strip is its 10 s with the most S beats. 14 of the 15 beats are labelled correctly.
+
+![Ten seconds of test record 210: 14 of 15 beats labelled correctly, one S beat called V, and 3 beats marked unsure](reports/figures/strip_typical_simple.png)
+
+**Where it fails.** Record 232 holds 75 % of the test set's S beats. In its 10 s with the most S beats, the model calls 13 of the 14 S beats normal.
+
+![Ten seconds of test record 232: the model calls 13 of the 14 S beats normal, and is unsure about 4 beats](reports/figures/strip_232_simple.png)
 
 ## What I built
 

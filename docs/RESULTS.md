@@ -471,7 +471,7 @@ Most of a strip's time goes into the features: the template-correlation feature 
 
 ## Summary figures and strips
 
-The README shows `banner.png` (the 0.948, 0.508 and 0.534 above, rounded to two places) and `strip_232_simple.png`, a plain version of the record 232 strip below with one label per beat, wrong labels marked and low-confidence beats marked "?". The detailed versions:
+The README shows `banner.png` (the 0.948, 0.508 and 0.534 above, rounded to two places) and plain versions of the two strips below (`strip_typical_simple.png`, `strip_232_simple.png`), with one label per beat, wrong labels marked and low-confidence beats marked "?". The detailed versions:
 
 ![The leakage gap (offline GBM): a random beat split against grouped cross-validation on the same 22 DS1 patients, then the 22 DS2 test records](../reports/figures/hero.png)
 

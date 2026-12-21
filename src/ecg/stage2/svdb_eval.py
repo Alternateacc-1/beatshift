@@ -51,8 +51,8 @@ from ecg.stage2.freeze import V2_ENSEMBLES
 from ecg.stage2.svdb import SVDB_FS, SVDB_LEAD, svdb_records
 
 PLAN_PATH = REPO_ROOT / "docs" / "PREREGISTRATION_STAGE2.md"
-# Set in the commit that freezes the Stage 2 plan; the SVDB run refuses to start before then.
-FROZEN_PLAN_COMMIT = None
+# The commit that froze the Stage 2 plan; the SVDB run refuses to start if the plan differs from it.
+FROZEN_PLAN_COMMIT = "ff13b8c8428dbad830fb23bb45881d63432f6157"
 V1_ENSEMBLES = {
     "gbm_offline": ("gbm", "offline"),
     "gbm_causal": ("gbm", "causal"),

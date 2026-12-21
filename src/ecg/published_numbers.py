@@ -223,6 +223,21 @@ def analysis_numbers() -> dict:
     return out
 
 
+def noise_numbers() -> dict:
+    """Noise study (Stage 2, DS1 out-of-fold): N, S, V macro-F1 mean ± SD over seeds."""
+    path = RESULTS_DIR / "stage2" / "noise_scores.csv"
+    if not path.exists():
+        return {}
+    out = {}
+    for _, row in read_csv(path).iterrows():
+        level = "clean" if row["noise"] == "clean" else f"{row['noise']}_{int(row['snr_db'])}"
+        name = MODELS[(row["model"], row["pipeline"])]
+        text = f"{row['macro_f1_nsv_mean']:.3f} ± {row['macro_f1_nsv_sd']:.3f}"
+        key = f"noise.{level}.{row['model']}_{row['pipeline']}.macro_f1_nsv"
+        out[key] = entry(text, name, _relative(path), row["mlflow_run_id"])
+    return out
+
+
 def collect() -> dict:
     """Every published number, keyed by name, in a stable order."""
     numbers = {
@@ -231,6 +246,7 @@ def collect() -> dict:
         **final_numbers(),
         **hypothesis_numbers(),
         **analysis_numbers(),
+        **noise_numbers(),
         **EXTERNAL,
     }
     return dict(sorted(numbers.items()))

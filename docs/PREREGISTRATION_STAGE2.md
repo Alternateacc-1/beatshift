@@ -1,11 +1,11 @@
 # Pre-registration, Stage 2: a record-RR fix tested on the MIT-BIH Supraventricular Arrhythmia Database
 
-**Status: DRAFT.** Laid out as OSF's Secondary Data Preregistration template. Once frozen, this file is committed on its own, registered on OSF and linked to the first registration (10.17605/OSF.IO/JRH3P) before any SVDB signal is read by a model. It is not edited after that commit. Deviations go in the "Deviations" section at the bottom, with the reason.
+**Status: FINAL.** Laid out after OSF's Secondary Data Preregistration template. This file is committed on its own, registered on OSF and linked to the first registration (10.17605/OSF.IO/JRH3P) before any SVDB signal is read by a model. After that commit only the "Deviations" section at the bottom may change; each entry there gives its reason.
 
 ## Part 1. Study information
 
 ### Title
-BeatShift Stage 2: a record-RR fix tested once on the MIT-BIH Supraventricular Arrhythmia Database, with exploratory noise and training analyses on MIT-BIH DS1.
+BeatShift Stage 2: a record-RR fix in a single registered test on the MIT-BIH Supraventricular Arrhythmia Database, with exploratory noise and training analyses on MIT-BIH DS1.
 
 ### Authors
 Tejas Mogare.
@@ -14,7 +14,7 @@ Tejas Mogare.
 The RR fix registered here came from the error analysis of the first study, done after its DS2 and INCART results were seen. On DS2 record 232 most S beats are early compared with the recent beats but not compared with the record's median RR interval, because that median is itself an interval between S beats. The first registration rules out tuning anything after DS2 or INCART numbers are seen. This study keeps that rule:
 - The fix defines new models (v2). The first study's models, numbers and verdicts stay as they are.
 - The fix's one free value, the prematurity cut-off c, is fitted on MIT-BIH DS1 only, by the rule in Part 3. The value 0.9, which appears in the first study's DS2 analysis tables, is not used.
-- The v2 models are tested once, on a database the project has not used before (SVDB).
+- The v2 models get a single registered test, on a database the project has not used before (SVDB).
 - DS2 and INCART are never scored again, by any model.
 
 A dated entry in the first registration's Deviations section (git commit `917b2e1`, 2026-12-21) records this plan before any v2 model was trained.
@@ -41,7 +41,7 @@ The signal named `ECG1`, picked by name, in every record. PhysioNet does not say
 ### Processing (unchanged from the first study's final evaluation)
 - Resampling 128 → 360 Hz with `scipy.signal.resample_poly`; annotation indices moved to the nearest sample at 360 Hz.
 - Beat symbols mapped to AAMI N, S, V, F, Q with the first study's map. Every SVDB beat symbol is in that map (checked by the label count). Q beats are predicted but not scored.
-- The same edge rule (first and last beat, windows crossing the record edge, beats in the first 7 s), peak snapping and filters.
+- The same edge rule (first and last beat, windows crossing the record edge, beats in the first 7 s), peak snapping, filters, and unusable-scale rule (a beat is dropped if its amplitude scale is not finite and positive or its window holds a non-finite value).
 - Primary: reference beat positions. Secondary, descriptive: XQRS detections matched to reference beats within 150 ms, unmatched reference beats counted as missed.
 - Resampling unit: the record. SVDB does not document which records share a subject, so each record is treated as its own subject.
 
@@ -65,7 +65,7 @@ Every ensemble is 15 members (5 DS1 folds × 3 seeds) with the first study's fol
 The first study's 60 model files are checked against the hashes in its registration. The 75 v2 member files (and the GBM members' provenance files) are checked against `results/stage2/frozen_v2.json` (SHA-256 `09bdb99f93a800beaa2f70dc270beab6d15e3649f010eb49d6482fbf8ab443a5`), which lists each file's SHA-256, each member's cut-off and each ensemble's temperature, fitted on its own pooled DS1 out-of-fold logits. The models were frozen from the code at commit `0bac8e97d49a7d412fa375868f9487255f4a9739`, and the freeze record was committed in `700fabe370d7ff07c46a6761a8cc48a56392a15f`.
 
 ### B2: the RR reference
-`rr_prev_rec` = `rr_prev` / reference. In v1 the reference is the median of all the record's RR intervals (offline) or of the intervals so far, the current one included (causal). In B2 only intervals whose `rr_prev_local` (the interval over the mean of the last 10) is at least c enter that median. In the causal pipeline, before any interval qualifies, the v1 running median is used. Nothing else in the feature set changes.
+`rr_prev_rec` = `rr_prev` / reference. In v1 the reference is the median of all the record's RR intervals (offline) or of the intervals so far, the current one included (causal). In B2 only intervals whose `rr_prev_local` (the interval over the mean of the last 10, itself included) is at least c enter that median. In the causal pipeline, before any interval qualifies, the v1 running median is used. Nothing else in the feature set changes.
 
 c is chosen by Youden's J between DS1 N and S beats on `rr_prev_local` (S when below c), on the three training folds of each cross-validation round, the lowest value on ties. Each member uses the c of the round it was trained in:
 
@@ -80,7 +80,7 @@ c is chosen by Youden's J between DS1 N and S beats on `rr_prev_local` (S when b
 Values rounded to 4 places; `results/stage2/frozen_v2.json` holds each member's exact value. The value fitted on all 22 DS1 records, 0.9146, is reported and not used.
 
 ### B1: the CNN training change
-The v1 CNN keeps its best stop-fold epoch, which is early (epochs 1 to 8 for every fold and seed except one fold). A run that trained every fold for all 40 epochs (DS1, seed 0, both pipelines; MLflow `87fe442003934b10a4c94d45db9c3565`) logged the stop fold's measures per epoch, never the scored fold. The rule fixed before that run picked outcome (c), every stop measure peaking early while the training loss keeps falling, on 6 of 10 curves (2 for (a), 1 for (b)). The one change it allows was made: AdamW weight decay 1e-4 → 1e-2. No other change was tried.
+The v1 CNN keeps its best stop-fold epoch, which is early (epochs 1 to 8 for every fold and seed except one fold). A run that trained every fold for all 40 epochs (DS1, seed 0, both pipelines; MLflow `87fe442003934b10a4c94d45db9c3565`) logged the stop fold's measures per epoch, never the scored fold. The rule fixed before that run picked outcome (c), every stop measure peaking early while the training loss keeps falling, on 6 of 10 curves, exactly the pre-set majority of 6 (outcome (a) held on 2 and (b) on 1; a curve can meet more than one). The one change it allows was made: AdamW weight decay 1e-4 → 1e-2. No other change was tried.
 
 ### Measured variables
 Reference AAMI class and each ensemble's predicted class, per scored beat.
@@ -88,7 +88,7 @@ Reference AAMI class and each ensemble's predicted class, per scored beat.
 ## Part 4. Knowledge of data
 
 ### What was seen before this registration
-- **SVDB:** file hashes; header fields (signal names, sampling rate, length); beat symbols counted per record (`results/stage2/svdb_label_counts.csv`, commit `7235645`). Beats the edge rule keeps: N 161,630, S 12,154, V 9,904, F 23, Q 79. S beats are in 73 of 78 records, 66 records have at least 10, and the record with most (865) holds 15 % of them. No SVDB signal sample has been read by any model, and no SVDB prediction, detection or score exists.
+- **SVDB:** file hashes; header fields (signal names, sampling rate, length); beat symbols counted per record (`results/stage2/svdb_label_counts.csv`, commit `7235645`). Beats the edge rule keeps: N 161,630, S 12,154, V 9,904, F 23, Q 79. S beats are in 73 of 78 records, 66 records have at least 10, and record 865, with 1,818 S beats, holds 15 % of them. The unusable-scale rule needs the signal, so the scored counts can be slightly lower. No SVDB signal sample has been read by any model, and no SVDB prediction, detection or score exists.
 - **MIT-BIH DS1:** used for all development, as before. The DS1 results below are known.
 - **MIT-BIH DS2 and INCART:** the first study's results are known; they motivated B2. They are not used here.
 
@@ -108,7 +108,7 @@ Paired record-bootstrap differences on DS1 (seed-averaged out-of-fold ensembles)
 ## Part 5. Analyses
 
 ### Metric
-N, S, V macro-F1: 4-class predictions, mean F1 over the N, S and V classes, as the first study's secondary metric. 4-class macro-F1, per-class sensitivity and positive predictive value, balanced accuracy and MCC are reported for every ensemble, on reference and on detected beats.
+N, S, V macro-F1, computed as the first study's secondary metric: pool all scored beats (reference class N, S, V or F) of all records into one 4 × 4 confusion matrix, compute F1 = 2TP / (2TP + FP + FN) for each class from that matrix, and take the unweighted mean of the N, S and V values. Predictions stay 4-class, so an N, S or V beat predicted as F is a miss for its class, and an F beat predicted as N, S or V is a false positive for that class. It is not an average of per-record scores. In a bootstrap resample the pool is the beats of the drawn records, a record drawn twice counting twice. 4-class macro-F1 (the same, F included), per-class sensitivity and positive predictive value, balanced accuracy and MCC are reported for every ensemble, on reference and on detected beats.
 
 ### Statistical model and inference criteria for H4
 - Statistic: N, S, V macro-F1 of `gbm_causal_rr2` minus that of `gbm_causal`, on SVDB reference beats.
@@ -118,14 +118,14 @@ N, S, V macro-F1: 4-class predictions, mean F1 over the N, S and V classes, as t
 - One verdict. Every other comparison (each v2 ensemble against its v1 one, the detected-beat results, per-record tables) is descriptive. SVDB results do not revisit H1, H2 or H3.
 
 ### Exclusions and missing data
-Q beats are not scored. A record with no scored beat of a class contributes no F1 for that class (macro-F1 over the present classes, as in the first study). Resamples where a statistic is undefined are dropped from the interval and counted.
+Q beats are not scored. No record is left out for lacking a class: all its scored beats enter the pooled matrix. As in the first study's code, the macro mean covers the classes with at least one reference beat in the pool (the whole test set, or the whole resample); N, S and V are all present in the full SVDB pool. A resample whose statistic is undefined is dropped from the interval, and the number dropped is reported.
 
 ### Exploratory analyses on DS1 (no verdicts)
 - B1 and B2 against v1 on DS1 cross-validation (Part 4).
 - Noise study: the four v1 pipelines on DS1 with NSTDB noise at 24, 18, 12, 6 and 0 dB (plan `docs/NOISE_STUDY.md`).
 
-### Running once
-`python -m ecg svdb-eval` at the commit that freezes this file. It refuses to start unless this file matches the frozen commit, checks every model file and fitted value against its registered hash, saves every prediction with its SHA-256 before any score, and writes a run-once marker. A dry run on three DS1 records (`--dry-run`) checked beforehand that every member reproduces its own saved out-of-fold logits (`results/stage2/svdb_dryrun/run.json`). If a bug is found after the run, it is fixed, the run is repeated once, and both are reported under Deviations.
+### The run
+`python -m ecg svdb-eval`, after this registration is live, at a commit after the one that freezes this file: the next commit writes the frozen commit's hash into the code (`FROZEN_PLAN_COMMIT` in `src/ecg/stage2/svdb_eval.py`). The run refuses to start unless this file matches the frozen commit, checks every model file and fitted value against its registered hash, saves every prediction with its SHA-256 before any score, and writes a run-once marker. A dry run on three DS1 records (`--dry-run`) checked beforehand that every member reproduces its own saved out-of-fold logits (`results/stage2/svdb_dryrun/run.json`). If a bug is found after the run, it is fixed, the run is repeated once, and both are reported under Deviations.
 
 ### After the run
 A results note is added to the OSF project and linked from this registration. The registration itself is never edited.

@@ -953,6 +953,7 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser(
         "readme-figures", help="hero, summary and served-model strip figures for the README"
     )
+    stages.add_parser("numbers", help="format every published number into report/numbers.json")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -1004,6 +1005,10 @@ def main(argv: list[str] | None = None) -> None:
         config = load_config()
         features = load_features(config)
         run_h3(features, load_windows(config, features, "causal"), args.dry_run, config)
+    elif args.stage == "numbers":
+        from ecg.published_numbers import run_published_numbers
+
+        run_published_numbers()
     elif args.stage == "h3-breakdown":
         from ecg.h3_breakdown import run_h3_breakdown
 

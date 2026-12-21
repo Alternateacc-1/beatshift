@@ -1049,6 +1049,16 @@ def run_b2_cv(model: str, pipeline: str, with_b1: bool = False) -> None:
     print(pooled.loc[["mean", "sd"], SUMMARY_COLUMNS])
 
 
+def run_download_stage2(db: str) -> None:
+    """Download and verify a Stage 2 database into its own manifest."""
+    from ecg.stage2.download import download_stage2, write_stage2_manifest
+
+    data_dir = resolve_data_dir(load_config())
+    verified = download_stage2(db, data_dir / "raw")
+    manifest_hash = write_stage2_manifest(verified, data_dir)
+    print(f"{db}: {len(verified)} files verified, Stage 2 manifest hash {manifest_hash}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -1112,6 +1122,10 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser("numbers", help="format every published number into report/numbers.json")
     stages.add_parser("b1-curves", help="stage 2: per-epoch CNN curves on DS1 and the B1 rule")
     stages.add_parser("b1-cv", help="stage 2: DS1 CV of the causal CNN with the chosen B1 change")
+    stage2_download = stages.add_parser(
+        "download-stage2", help="stage 2: download NSTDB noise or SVDB into their own manifest"
+    )
+    stage2_download.add_argument("db", choices=["nstdb", "svdb"])
     b2 = stages.add_parser("b2-cv", help="stage 2: DS1 CV with the B2 RR reference")
     b2.add_argument("--model", choices=["gbm", "cnn"], required=True)
     b2.add_argument("--pipeline", choices=PIPELINES, required=True)
@@ -1187,6 +1201,8 @@ def main(argv: list[str] | None = None) -> None:
         run_b1_curves()
     elif args.stage == "b1-cv":
         run_b1_cv()
+    elif args.stage == "download-stage2":
+        run_download_stage2(args.db)
     elif args.stage == "b2-cv":
         run_b2_cv(args.model, args.pipeline, args.b1)
 

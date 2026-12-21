@@ -1154,6 +1154,23 @@ def run_noise_study() -> None:
     print(f"noise_study: MLflow run {run.info.run_id}")
 
 
+def run_svdb_labels() -> None:
+    """SVDB headers and reference label counts only: no signal, no model."""
+    from ecg.stage2.download import stage2_manifest_entries
+    from ecg.stage2.svdb import label_table
+
+    config = load_config()
+    data_dir = resolve_data_dir(config)
+    entries = stage2_manifest_entries(data_dir, "svdb")
+    table = label_table(data_dir / "raw", config)
+    if not table["has_ecg1"].all():
+        raise RuntimeError("an SVDB record has no ECG1 lead")
+    total = table.drop(columns=["record", "leads", "has_ecg1", "fs", "minutes"]).sum()
+    table.to_csv(results_path("stage2/svdb_label_counts.csv"), index=False, lineterminator="\n")
+    print(f"{len(table)} records, {len(entries)} files checked against the Stage 2 manifest")
+    print(total.to_string())
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -1222,6 +1239,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     stage2_download.add_argument("db", choices=["nstdb", "svdb"])
     stages.add_parser("noise-study", help="stage 2: v1 DS1 out-of-fold scores with NSTDB noise")
+    stages.add_parser("svdb-labels", help="stage 2: SVDB header facts and label counts only")
     b2 = stages.add_parser("b2-cv", help="stage 2: DS1 CV with the B2 RR reference")
     b2.add_argument("--model", choices=["gbm", "cnn"], required=True)
     b2.add_argument("--pipeline", choices=PIPELINES, required=True)
@@ -1301,6 +1319,8 @@ def main(argv: list[str] | None = None) -> None:
         run_download_stage2(args.db)
     elif args.stage == "noise-study":
         run_noise_study()
+    elif args.stage == "svdb-labels":
+        run_svdb_labels()
     elif args.stage == "b2-cv":
         run_b2_cv(args.model, args.pipeline, args.b1)
 

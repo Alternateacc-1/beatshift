@@ -252,6 +252,32 @@ def test_one_json_log_line_per_request_without_signal_values():
     assert all(not isinstance(v, list | dict) for v in entry.values())
 
 
+def test_every_response_carries_a_request_id_that_matches_its_log_line():
+    records = []
+    handler = logging.Handler()
+    handler.emit = records.append
+    logger.addHandler(handler)
+    try:
+        response = client.get("/health")
+    finally:
+        logger.removeHandler(handler)
+    request_id = response.headers["X-Request-ID"]
+    assert len(request_id) == 12 and records[0].msg["request_id"] == request_id
+
+
+def test_a_plain_caller_request_id_is_echoed_and_an_unsafe_one_replaced():
+    echoed = client.get("/health", headers={"X-Request-ID": "trace-42.a_b"})
+    assert echoed.headers["X-Request-ID"] == "trace-42.a_b"
+    for unsafe in ("has space", "x" * 65, "line\\nbreak"):
+        replaced = client.get("/health", headers={"X-Request-ID": unsafe})
+        assert replaced.headers["X-Request-ID"] != unsafe
+
+
+def test_refused_uploads_also_carry_a_request_id():
+    response = client.post("/v1/analyze", headers={"Content-Length": str(10**9)})
+    assert response.status_code == 413 and response.headers["X-Request-ID"]
+
+
 def test_the_service_refuses_a_model_file_that_does_not_match_its_hash(tmp_path):
     (tmp_path / "metadata.json").write_text(json.dumps(METADATA), encoding="utf-8")
     (tmp_path / "model.onnx").write_bytes(b"not the model")

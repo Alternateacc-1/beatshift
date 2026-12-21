@@ -6,6 +6,7 @@ module is imported, so a service with the wrong model file never starts.
 
 import json
 import logging
+import re
 import time
 import uuid
 from typing import Annotated
@@ -21,6 +22,8 @@ logger = logging.getLogger("ecg.api")
 # The body limit allows for the multipart wrapping; the 20 MB limit itself is checked on the
 # file bytes.
 MAX_BODY_BYTES = inference.MAX_UPLOAD_BYTES + 1024 * 1024
+# A caller's X-Request-ID is echoed only if it is a short plain token, so it is safe to log.
+REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 
 class JsonFormatter(logging.Formatter):
@@ -51,6 +54,7 @@ def create_app(model: inference.ServedModel | None = None) -> FastAPI:
     async def log_requests(request: Request, call_next):
         start = time.perf_counter()
         request.state.details = {}
+        request.state.request_id = request_id(request.headers.get("x-request-id"))
         header = request.headers.get("content-length")
         length = int(header) if header and header.isdigit() else None
         # Refusing here, before the body is read, keeps a huge or endless upload off the disk.
@@ -65,6 +69,7 @@ def create_app(model: inference.ServedModel | None = None) -> FastAPI:
                 _log(request, 500, length, start)
                 raise
         _log(request, response.status_code, length, start)
+        response.headers["X-Request-ID"] = request.state.request_id
         return response
 
     @app.get("/health", response_model=Health)
@@ -123,11 +128,18 @@ def create_app(model: inference.ServedModel | None = None) -> FastAPI:
     return app
 
 
+def request_id(header: str | None) -> str:
+    """The caller's X-Request-ID if it is a plain token, otherwise a new random one."""
+    if header and REQUEST_ID_PATTERN.fullmatch(header):
+        return header
+    return uuid.uuid4().hex[:12]
+
+
 def _log(request: Request, status: int, length: int | None, start: float) -> None:
     """One log line per request, with sizes and timings only, never signal values."""
     logger.info(
         {
-            "request_id": uuid.uuid4().hex[:12],
+            "request_id": request.state.request_id,
             "method": request.method,
             "path": request.url.path,
             "status": status,

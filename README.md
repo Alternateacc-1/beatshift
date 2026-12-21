@@ -62,7 +62,7 @@ This record is from the training data, so it only shows the format. The beat is 
 }
 ```
 
-The full response also has class counts, the share of out-of-range beats, notes, the model version, the latency and a disclaimer. Input: a `.npy` or one-column `.csv` in mV with `fs` (100 to 1000 Hz), or a WFDB `.hea` + `.dat` pair; at most 30 minutes. `GET /health`, `GET /version`, interactive docs at `/docs`.
+The full response also has class counts, the share of out-of-range beats, notes, the model version, the latency and a disclaimer. Input: a `.npy` or one-column `.csv` in mV with `fs` (100 to 1000 Hz), or a WFDB `.hea` + `.dat` pair; at most 30 minutes. `GET /health`, `GET /version`, interactive docs at `/docs`. Every response carries an `X-Request-ID` header (yours, if you send a short plain one), which also appears in the service's log line.
 
 </details>
 

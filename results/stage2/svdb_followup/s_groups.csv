@@ -1,0 +1,13 @@
+old,new,group,n_s,old_right,new_right,gained,lost
+gbm_causal,gbm_causal_rr2,not premature,2737,57,43,3,17
+gbm_causal,gbm_causal_rr2,"premature, visible in v1",8961,2614,2530,157,241
+gbm_causal,gbm_causal_rr2,"hidden, not revealed by B2",163,0,3,3,0
+gbm_causal,gbm_causal_rr2,"hidden, revealed by B2",293,0,60,60,0
+gbm_offline,gbm_offline_rr2,not premature,2737,95,83,0,12
+gbm_offline,gbm_offline_rr2,"premature, visible in v1",8831,2800,2806,145,139
+gbm_offline,gbm_offline_rr2,"hidden, not revealed by B2",268,0,0,0,0
+gbm_offline,gbm_offline_rr2,"hidden, revealed by B2",318,0,22,22,0
+cnn_causal,cnn_causal_rr2,not premature,2737,12,12,0,0
+cnn_causal,cnn_causal_rr2,"premature, visible in v1",8961,2219,1513,66,772
+cnn_causal,cnn_causal_rr2,"hidden, not revealed by B2",163,0,5,5,0
+cnn_causal,cnn_causal_rr2,"hidden, revealed by B2",293,28,68,40,0

@@ -1,0 +1,13 @@
+change,fact,n_records,spearman
+gbm_causal_S_f1_change,s_share,66,-0.01386413979639391
+gbm_causal_S_f1_change,longest_s_run,66,-0.026942437485408956
+gbm_causal_S_f1_change,s_in_runs_of_3,66,0.09137414111439053
+gbm_causal_S_f1_change,n_share_below_cutoff,66,0.05399939554225167
+gbm_causal_S_f1_change,share_moved,66,0.15321510607722405
+gbm_causal_S_f1_change,share_clearly_moved,66,0.16783243476051543
+cnn_causal_S_f1_change,s_share,66,-0.31843070029721826
+cnn_causal_S_f1_change,longest_s_run,66,0.030528266793133123
+cnn_causal_S_f1_change,s_in_runs_of_3,66,0.10143786000162212
+cnn_causal_S_f1_change,n_share_below_cutoff,66,0.019780075867234622
+cnn_causal_S_f1_change,share_moved,66,-0.20799270953907514
+cnn_causal_S_f1_change,share_clearly_moved,66,-0.11569680349242559

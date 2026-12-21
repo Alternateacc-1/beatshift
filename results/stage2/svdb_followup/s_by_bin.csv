@@ -1,0 +1,33 @@
+set,ensemble,local_bin,n_s,n_right,s_sensitivity
+SVDB,gbm_offline,below 0.8,6168,2091,0.33900778210116733
+SVDB,gbm_offline,0.8 to 0.9,2818,695,0.24662881476224272
+SVDB,gbm_offline,0.9 to 1.0,2041,64,0.03135717785399314
+SVDB,gbm_offline,1.0 and above,1127,45,0.03992901508429459
+SVDB,gbm_offline_rr2,below 0.8,6168,2088,0.33852140077821014
+SVDB,gbm_offline_rr2,0.8 to 0.9,2818,726,0.2576295244854507
+SVDB,gbm_offline_rr2,0.9 to 1.0,2041,56,0.027437530622243998
+SVDB,gbm_offline_rr2,1.0 and above,1127,41,0.03637976929902396
+SVDB,gbm_causal,below 0.8,6168,2033,0.32960440985732814
+SVDB,gbm_causal,0.8 to 0.9,2818,577,0.20475514549325763
+SVDB,gbm_causal,0.9 to 1.0,2041,33,0.016168544830965213
+SVDB,gbm_causal,1.0 and above,1127,28,0.024844720496894408
+SVDB,gbm_causal_rr2,below 0.8,6168,1920,0.311284046692607
+SVDB,gbm_causal_rr2,0.8 to 0.9,2818,666,0.23633782824698368
+SVDB,gbm_causal_rr2,0.9 to 1.0,2041,30,0.014698677119059285
+SVDB,gbm_causal_rr2,1.0 and above,1127,20,0.01774622892635315
+SVDB,cnn_causal,below 0.8,6168,2092,0.33916990920881973
+SVDB,cnn_causal,0.8 to 0.9,2818,151,0.053584102200141946
+SVDB,cnn_causal,0.9 to 1.0,2041,13,0.006369426751592357
+SVDB,cnn_causal,1.0 and above,1127,3,0.0026619343389529724
+SVDB,cnn_causal_rr2,below 0.8,6168,1424,0.23086900129701687
+SVDB,cnn_causal_rr2,0.8 to 0.9,2818,157,0.05571327182398864
+SVDB,cnn_causal_rr2,0.9 to 1.0,2041,14,0.006859382655560999
+SVDB,cnn_causal_rr2,1.0 and above,1127,3,0.0026619343389529724
+DS1 out-of-fold,gbm_causal,below 0.8,434,164,0.3778801843317972
+DS1 out-of-fold,gbm_causal,0.8 to 0.9,163,35,0.2147239263803681
+DS1 out-of-fold,gbm_causal,0.9 to 1.0,197,18,0.09137055837563451
+DS1 out-of-fold,gbm_causal,1.0 and above,149,7,0.04697986577181208
+DS1 out-of-fold,gbm_causal_rr2,below 0.8,434,178,0.41013824884792627
+DS1 out-of-fold,gbm_causal_rr2,0.8 to 0.9,163,38,0.2331288343558282
+DS1 out-of-fold,gbm_causal_rr2,0.9 to 1.0,197,14,0.07106598984771574
+DS1 out-of-fold,gbm_causal_rr2,1.0 and above,149,7,0.04697986577181208

@@ -1,0 +1,13 @@
+{
+ "git_commit": "95d7ac7d8622dad49fa3e8993e4f030d9880ff83",
+ "frozen_plan_commit": "ff13b8c8428dbad830fb23bb45881d63432f6157",
+ "mlflow_run_id": "f93e9e704e084e0da810eed384d61876",
+ "prediction_sha256": {
+  "reference_beats.parquet": "76d0020882e639fe6887516aa1a67830327856ca8bd1747e6690c394e7fb8fc6",
+  "reference_reasons.parquet": "5d3003b50b92a8382537821960befbc45b55c2cab80fbaf05c9e86a7279cedfc",
+  "reference_logits.npz": "912c5b0f6b9b58aa9eaa50bbcf2c87437f5e6f950bc9d48f867355e28fbd75b3",
+  "detected_beats.parquet": "0f643bc38c6c90bb23878ccba31a605858a514c58008fc01026e2f523bf66a0d",
+  "detected_reasons.parquet": "e1248af159ec80721a1e93926d889fd437df852136fc06c9e50e2469264e56ca",
+  "detected_logits.npz": "7ab141022d486f202309c587223c8b4e01e4f5c758d670c47906e098a43a817c"
+ }
+}

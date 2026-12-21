@@ -44,6 +44,7 @@ from ecg.cv import (
     gbm_fit_predict,
     headline,
     run_seeds,
+    scored_beats,
     scored_windows,
 )
 from ecg.data.beats import assign_folds, class_counts, per_record_counts, record_beats
@@ -893,6 +894,76 @@ def run_power_check(config: Config | None = None) -> None:
     print(f"h2_power_check: MLflow run {run.info.run_id}")
 
 
+B1_CHOICE = "stage2/b1_choice.json"
+
+
+def run_b1_curves() -> None:
+    """B1 training curves: per-epoch stop-fold curves of the CNN on DS1, then the pre-fixed rule."""
+    from ecg.stage2.b1 import choose_b1, run_curves
+
+    config = load_config()
+    features = load_features(config)
+    data = scored_beats(features)
+    seed = config.cv.seeds[0]
+    parts = []
+    with start_run(config, "b1_curves") as run:
+        mlflow.log_params({"seed": seed, "all_epochs": True, "max_epochs": config.cnn.max_epochs})
+        for pipeline in ("causal", "offline"):
+            print(f"{pipeline}:")
+            windows = scored_windows(features, load_windows(config, features, pipeline))
+            history = run_curves(config, data, windows, RR_SETS[pipeline], seed)
+            parts.append(history.assign(pipeline=pipeline))
+            for row in history.itertuples():
+                prefix = f"{pipeline}_fold{row.scored_fold}"
+                measures = ("train_loss", "macro_f1", "macro_f1_nsv", "weighted_ce")
+                metrics = {f"{prefix}_{m}": float(getattr(row, m)) for m in measures}
+                mlflow.log_metrics(metrics, step=int(row.epoch))
+        history = pd.concat(parts, ignore_index=True)
+        table, choice = choose_b1(history, config.cnn.patience)
+        mlflow.log_param("b1_choice", choice)
+        save_table(history, "stage2/b1_curves_epochs.csv")
+        save_table(table, "stage2/b1_curves_rule.csv")
+        about = {"choice": choice, "mlflow_run_id": run.info.run_id, "seed": seed}
+        results_path(B1_CHOICE).write_text(json.dumps(about, indent=1) + "\n", encoding="utf-8")
+    print(table.to_string())
+    print(f"B1 choice: {choice}; MLflow run {run.info.run_id}")
+
+
+def run_b1_cv() -> None:
+    """DS1 CV of the causal CNN trained with the B1 change chosen from the training curves."""
+    from ecg.stage2.b1 import b1_fit_predict, b1_settings
+
+    choice = json.loads(results_path(B1_CHOICE).read_text(encoding="utf-8"))["choice"]
+    config = load_config()
+    cnn, stop_measure = b1_settings(choice, config.cnn)
+    config = config.model_copy(update={"cnn": cnn})
+    features = load_features(config)
+    pipeline, name = "causal", "cnn_causal_train2"
+    rr_columns = RR_SETS[pipeline]
+    windows = scored_windows(features, load_windows(config, features, pipeline))
+    model_dir = MODELS_DIR / "stage2" / name
+    provenance = {**model_provenance(config, pipeline), "b1": choice, "stop_measure": stop_measure}
+    params = {
+        "model": "cnn",
+        "pipeline": pipeline,
+        "b1": choice,
+        "stop_measure": stop_measure,
+        **{f"cnn_{k}": v for k, v in cnn.model_dump().items()},
+        **model_dir_param(model_dir),
+    }
+
+    def make_fit_predict(data):
+        return b1_fit_predict(
+            data, windows, rr_columns, config, stop_measure, model_dir, provenance
+        )
+
+    labels = {"evaluation": CV_LABEL, "model": "cnn", "pipeline": pipeline, "b1": choice}
+    pooled = cv_run(
+        config, features, make_fit_predict, f"cv_{name}", params, labels, name, f"stage2/cv_{name}"
+    )
+    print(pooled.loc[["mean", "sd"], SUMMARY_COLUMNS])
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -954,6 +1025,8 @@ def main(argv: list[str] | None = None) -> None:
         "readme-figures", help="hero, summary and served-model strip figures for the README"
     )
     stages.add_parser("numbers", help="format every published number into report/numbers.json")
+    stages.add_parser("b1-curves", help="stage 2: per-epoch CNN curves on DS1 and the B1 rule")
+    stages.add_parser("b1-cv", help="stage 2: DS1 CV of the causal CNN with the chosen B1 change")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -1021,6 +1094,10 @@ def main(argv: list[str] | None = None) -> None:
         from ecg.readme_figures import run_readme_figures
 
         run_readme_figures()
+    elif args.stage == "b1-curves":
+        run_b1_curves()
+    elif args.stage == "b1-cv":
+        run_b1_cv()
 
 
 if __name__ == "__main__":

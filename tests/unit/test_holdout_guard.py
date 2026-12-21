@@ -1,6 +1,7 @@
 """Only an exact list of modules may name the test sets in code.
 
-DS2 and INCART are evaluated once, by final_eval. This test reads every module under
+Models score DS2 and INCART only in final_eval's single run (and H3's registered run on
+DS2); later stages read the saved outputs. This test reads every module under
 src/ecg and collects the ones whose code (names, attributes, imports and string literals,
 but not docstrings or comments) mentions DS2 or INCART, in any letter case. The set must equal the
 allowlist exactly, so new code that reaches for a test set fails here, and so does a stale

@@ -37,6 +37,48 @@ def test_every_number_appears_in_the_results_write_up(key):
     assert KNOWN_ERRATA.get(key, NUMBERS[key]["text"]) in WRITE_UP
 
 
+# Test-set rows and model columns of the two main tables in docs/RESULTS.md.
+ROW_LABELS = {
+    "ds2": "DS2",
+    "ds2_no202": "DS2 without 202",
+    "ds2_no232": "DS2 without 232",
+    "ds2_no213": "DS2 without 213",
+    "ds2_detected": "DS2, detected peaks",
+    "incart": "INCART",
+}
+COLUMNS = ["gbm_offline", "gbm_causal", "cnn_offline", "cnn_causal"]
+TABLE_KEYS = [
+    key
+    for key in NUMBERS
+    if key.split(".")[0] in ROW_LABELS and key.split(".")[-1] in ("macro_f1", "macro_f1_nsv")
+]
+
+
+def table_cells(label: str) -> list[list[str]]:
+    """The value cells of every RESULTS.md table row whose first cell is label."""
+    text = (REPO_ROOT / "docs" / "RESULTS.md").read_text(encoding="utf-8")
+    rows = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells[0] == label:
+            rows.append(cells[1:])
+    return rows
+
+
+@pytest.mark.parametrize("key", sorted(TABLE_KEYS))
+def test_test_set_scores_sit_in_their_row_and_model_column(key):
+    test_set, model, _ = key.split(".")
+    column = COLUMNS.index(model)
+    rows = table_cells(ROW_LABELS[test_set])
+    assert any(len(r) > column and r[column] == NUMBERS[key]["text"] for r in rows)
+
+
+def test_numbers_under_an_erratum_are_not_printed():
+    for path in ("report/main.typ", "site/index.html"):
+        text = (REPO_ROOT / path).read_text(encoding="utf-8")
+        assert not any(key in text for key in KNOWN_ERRATA), path
+
+
 @pytest.mark.parametrize("key", sorted(NUMBERS))
 def test_every_score_names_its_model_and_its_source(key):
     item = NUMBERS[key]

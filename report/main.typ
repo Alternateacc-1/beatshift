@@ -5,6 +5,7 @@
 
 #let numbers = json("numbers.json")
 #let num(key) = numbers.at(key).text
+#let figsource(path, stage) = block(above: 0.6em, text(size: 8pt, fill: luma(80))[Source: #raw(path) (#raw("python -m ecg " + stage))])
 #let source(..keys) = {
   let parts = ()
   for key in keys.pos() {
@@ -37,12 +38,12 @@
 ]
 
 #block(inset: (x: 1.2em, y: 0.2em))[
-  #text(weight: "bold")[Summary.] Heartbeat classifiers trained on the MIT-BIH Arrhythmia Database often report near-perfect scores, because beats from the same people appear in training and test. This project measures what is left when people are kept apart, under an analysis plan frozen and registered before any test prediction. The same gradient-boosted tree model (GBM, offline) scores a macro-F1 of #num("leaky.gbm_offline.macro_f1") on a random beat split, #num("cv.gbm_offline.macro_f1") in cross-validation grouped by record, and #num("ds2.gbm_offline.macro_f1") on the 22 test records of DS2. The small causal CNN that the project's API serves scores #num("ds2.cnn_causal.macro_f1") on DS2 and #num("incart.cnn_causal.macro_f1") on a second database (INCART). Supraventricular (S) beats remain hard and fusion (F) beats fail for every model. A hundred labelled beats from the patient raise the causal GBM by #num("h3.gbm.gain_k100"), much of it from one record. This is research software, not a medical device, and not for diagnosis.
+  #text(weight: "bold")[Summary.] Heartbeat classifiers trained on the MIT-BIH Arrhythmia Database often report near-perfect scores, because beats from the same people appear in training and test. This project measures what is left when people are kept apart, under an analysis plan frozen and registered before any test prediction. The same kind of gradient-boosted tree model (GBM, offline) scores a macro-F1 of #num("leaky.gbm_offline.macro_f1") on a random beat split, #num("cv.gbm_offline.macro_f1") in cross-validation grouped by record, and #num("ds2.gbm_offline.macro_f1") on the 22 test records of DS2. The small causal CNN that the project's API serves scores #num("ds2.cnn_causal.macro_f1") on DS2 and #num("incart.cnn_causal.macro_f1") on a second database (INCART). Supraventricular (S) beats remain hard and fusion (F) beats fail for every model. A hundred labelled beats from the patient raise the causal GBM by #num("h3.gbm.gain_k100"), much of it from one record. This is research software, not a medical device, and not for diagnosis.
 ]
 
 = Question
 
-The question registered on OSF was how much of the gap between optimistic and inter-patient scores comes from deployment-style constraints (a causal pipeline that uses no signal later than 0.45 s after a beat) and from patient or hospital shift, and how cheaply part of it can be closed. Three hypotheses were registered: H1, the causal pipeline costs macro-F1; H2, simple features transfer between databases better than a CNN; H3, a few labelled beats from the patient help. The plan fixed the data split, the models, the metric, the intervals and every decision rule before the test sets were used.
+The question registered on OSF was how much of the gap between optimistic and inter-patient scores comes from causal processing (a pipeline that uses no signal later than 0.45 s after a beat) and from patient or hospital shift, and how cheaply part of it can be closed. Three hypotheses were registered: H1, the causal pipeline costs macro-F1; H2, simple features transfer between databases better than a CNN; H3, a few labelled beats from the patient help. The plan fixed the data split, the models, the metric, the intervals and every decision rule before the test sets were used.
 
 = Data
 
@@ -67,16 +68,16 @@ The question registered on OSF was how much of the gap between optimistic and in
 
 *Metric and intervals.* The primary metric is macro-F1 over N, S, V and F; macro-F1 over N, S and V is the registered secondary metric. Intervals are 95 % percentile bootstraps over whole records (DS2) or whole patients (INCART), 10,000 resamples, shared by every model within a test set so that comparisons are paired.
 
-*Order of work.* The plan, the 60 model files and their SHA-256 hashes were committed and registered on OSF first. The final evaluation then ran once on DS2 and INCART, checking every hash before reading a test signal. H3 ran once afterwards as a separate registered run. Later clarifications are dated in the plan's Deviations section.
+*Order of work.* The plan, with the SHA-256 hashes of the 60 frozen model files, was committed and registered on OSF first. The final evaluation then ran once on DS2 and INCART, checking every hash before reading a test signal. H3 ran once afterwards as a separate registered run. Later clarifications are dated in the plan's Deviations section.
 
 = Results
 
 == Sharing people inflates the score
 
-#figure(image("../reports/figures/hero.png", width: 88%), caption: [The same offline GBM: a random beat split of DS1 (deliberately wrong), cross-validation grouped by record on DS1, and the 22 DS2 records.])
-#source("leaky.gbm_offline.macro_f1", "cv.gbm_offline.macro_f1", "ds2.gbm_offline.macro_f1")
+#figure(image("../reports/figures/hero.png", width: 88%), caption: [The same kind of offline GBM: a random beat split of DS1 (deliberately wrong), cross-validation grouped by record on DS1, and the 22 DS2 records.])
+#figsource("reports/figures/hero.png", "readme-figures")
 
-With a random beat split, the offline GBM scores #num("leaky.gbm_offline.macro_f1") (mean ± SD over three seeds). Keeping records apart, the same model scores #num("cv.gbm_offline.macro_f1") on DS1 and #num("ds2.gbm_offline.macro_f1") on DS2. Macro-F1 is used because it gives each rare class the same weight as normal beats, which make up most of every set.
+With a random beat split, the offline GBM scores #num("leaky.gbm_offline.macro_f1") (mean ± SD over three seeds). Keeping records apart, the same kind of model scores #num("cv.gbm_offline.macro_f1") on DS1 and #num("ds2.gbm_offline.macro_f1") on DS2. Macro-F1 is used because it gives each rare class the same weight as normal beats, which make up most of every set.
 
 == Test sets
 
@@ -106,8 +107,8 @@ On DS2 the CNNs score higher than the GBMs (CNN, offline #num("ds2.cnn_offline.m
 )
 #source("ds2.gbm_offline.S_se_ppv")
 
-#figure(image("../reports/figures/confusion_ds2.png", width: 92%), caption: [Confusion matrices of the four ensembles on DS2, as shares of each true class.])
-#source("ds2.gbm_offline.macro_f1")
+#figure(image("../reports/figures/confusion_ds2.png", width: 92%), caption: [DS2 confusion matrices of the offline GBM and the offline CNN: beat counts (top) and shares of each true class (bottom).])
+#figsource("reports/figures/confusion_ds2.png", "final-report")
 
 V beats are found reliably by every model. S beats are not: the offline GBM finds few of them, and the served causal CNN misses most. F beats fail for every model. Most training F beats come from one patient (record 208) and most test F beats from another (record 213), so the models likely learned one patient's fusion beats; this was not tested.
 
@@ -135,17 +136,17 @@ V beats are found reliably by every model. S beats are not: the offline GBM find
 *H3.* Each DS2 record's first k labelled beats (from its first five minutes) are added to training, weighted ten times, and the record is scored on its beats after minute five. At k = 100 the causal GBM rises from #num("h3.gbm.f1_k0") to #num("h3.gbm.f1_k100") and the causal CNN from #num("h3.cnn.f1_k0") to #num("h3.cnn.f1_k100"). Both verdicts are supported, but much of the GBM's gain comes from record 232: without it the gain is #num("h3.gbm.gain_k100_no232") (added at review, not registered), and the CNN's is #num("h3.cnn.gain_k100_no232").
 
 #figure(image("../reports/figures/h3_f1_vs_k.png", width: 82%), caption: [H3: macro-F1 on the beats after minute five against the number of labelled beats k, for DS2 and DS2 without record 232.])
-#source("h3.gbm.gain_k100", "h3.gbm.gain_k100_no232")
+#figsource("reports/figures/h3_f1_vs_k.png", "h3-figure")
 
 == Where the models fail: record 232
 
 Record 232 holds #num("s232.n_beats") of DS2's #num("s_ds2.n_beats") scored S beats (#num("s232.share")). The offline GBM calls #num("s232.gbm_offline_calls_s") of them S; the offline CNN #num("s232.cnn_offline_calls_s"). An S beat normally comes early, both against the recent beats and against the record's usual interval. In record 232 most beats are S beats, so the record's median interval is itself an interval between S beats: 232's S beats are early against the recent beats, but not against the record median. The GBM's errors are consistent with it relying on the record-normalised interval; this is a correlation, not a tested mechanism. Leaving 232 out changes the offline GBM's DS2 score more than leaving out any other record (#num("ds2_no232.gbm_offline.macro_f1") without it).
 
-#figure(image("../reports/figures/per_record_ds2.png", width: 92%), caption: [Macro-F1 of each DS2 record, and the change in the DS2 score when that record is left out.])
-#source("ds2_no232.gbm_offline.macro_f1")
+#figure(image("../reports/figures/per_record_ds2.png", width: 92%), caption: [Macro-F1 of each DS2 record for the four ensembles.])
+#figsource("reports/figures/per_record_ds2.png", "final-report")
 
 #figure(image("../reports/figures/strip_232_simple.png", width: 100%), caption: [Ten seconds of DS2 record 232 as the served causal CNN labelled it in the final run. From the saved outputs; no new prediction.])
-#source("s232.n_beats")
+#figsource("reports/figures/strip_232_simple.png", "readme-figures")
 
 == Uncertainty
 
@@ -163,7 +164,7 @@ The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 
 
 = Limits
 
-- *Few people.* 22 DS2 records (21 people) and 32 INCART patients, so the intervals are wide.
+- *Few people.* 22 DS2 records (21 people not in training) and 32 INCART patients, so the intervals are wide.
 - *One record decides S, one decides F.* Record 232 holds most DS2 S beats and record 213 most DS2 F beats.
 - *Causal only for the classifier.* The R-peak detector uses the whole strip, and a label comes out only after the next beat; nothing was run on a live signal.
 - *Development choices.* The CNN stops training after a few epochs on most folds, so it may be under-trained; the stopping rule was fixed before the freeze and kept.

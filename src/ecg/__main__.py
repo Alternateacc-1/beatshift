@@ -924,7 +924,8 @@ def run_b1_curves() -> None:
         save_table(history, "stage2/b1_curves_epochs.csv")
         save_table(table, "stage2/b1_curves_rule.csv")
         about = {"choice": choice, "mlflow_run_id": run.info.run_id, "seed": seed}
-        results_path(B1_CHOICE).write_text(json.dumps(about, indent=1) + "\n", encoding="utf-8")
+        text = json.dumps(about, indent=1) + "\n"
+        results_path(B1_CHOICE).write_text(text, encoding="utf-8", newline="\n")
     print(table.to_string())
     print(f"B1 choice: {choice}; MLflow run {run.info.run_id}")
 
@@ -1171,6 +1172,28 @@ def run_svdb_labels() -> None:
     print(total.to_string())
 
 
+def run_stage2_freeze() -> None:
+    """Freeze the v2 ensembles: temperatures on their DS1 OOF logits, cut-offs and hashes."""
+    from ecg.stage2.freeze import V2_ENSEMBLES, freeze_ensemble
+
+    config = load_config()
+    path = results_path("stage2/frozen_v2.json")
+    if path.exists():
+        raise RuntimeError(f"{path} exists; the v2 models are already frozen")
+    n_members = config.cv.n_folds * len(config.cv.seeds)
+    frozen = {}
+    with start_run(config, "stage2_freeze") as run:
+        for name in V2_ENSEMBLES:
+            oof = load_oof(config, name)
+            frozen[name] = freeze_ensemble(name, MODELS_DIR / "stage2" / name, oof, n_members)
+            mlflow.log_metric(f"temperature_{name}", frozen[name]["temperature"])
+        record = {"git_commit": git_commit(), "mlflow_run_id": run.info.run_id, "ensembles": frozen}
+        path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
+        mlflow.log_artifact(str(path))
+    for name, about in frozen.items():
+        print(f"{name}: T = {about['temperature']:.4f}, {len(about['sha256'])} files")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -1240,6 +1263,9 @@ def main(argv: list[str] | None = None) -> None:
     stage2_download.add_argument("db", choices=["nstdb", "svdb"])
     stages.add_parser("noise-study", help="stage 2: v1 DS1 out-of-fold scores with NSTDB noise")
     stages.add_parser("svdb-labels", help="stage 2: SVDB header facts and label counts only")
+    svdb = stages.add_parser("svdb-eval", help="stage 2: the one SVDB test (or its DS1 dry run)")
+    svdb.add_argument("--dry-run", action="store_true", help="same code on three DS1 records")
+    stages.add_parser("stage2-freeze", help="stage 2: v2 temperatures, cut-offs and file hashes")
     b2 = stages.add_parser("b2-cv", help="stage 2: DS1 CV with the B2 RR reference")
     b2.add_argument("--model", choices=["gbm", "cnn"], required=True)
     b2.add_argument("--pipeline", choices=PIPELINES, required=True)
@@ -1321,6 +1347,12 @@ def main(argv: list[str] | None = None) -> None:
         run_noise_study()
     elif args.stage == "svdb-labels":
         run_svdb_labels()
+    elif args.stage == "svdb-eval":
+        from ecg.stage2.svdb_eval import run_svdb_eval
+
+        run_svdb_eval(load_config(), args.dry_run)
+    elif args.stage == "stage2-freeze":
+        run_stage2_freeze()
     elif args.stage == "b2-cv":
         run_b2_cv(args.model, args.pipeline, args.b1)
 

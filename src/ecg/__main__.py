@@ -1059,6 +1059,101 @@ def run_download_stage2(db: str) -> None:
     print(f"{db}: {len(verified)} files verified, Stage 2 manifest hash {manifest_hash}")
 
 
+def run_noise_study() -> None:
+    """Noise study (docs/NOISE_STUDY.md): v1 out-of-fold DS1 scores with NSTDB noise added."""
+    import matplotlib.pyplot as plt
+
+    from ecg.stage2.download import stage2_manifest_entries
+    from ecg.stage2.noise import (
+        LEVELS_DB,
+        MODELS,
+        NOISE_TYPES,
+        build_features,
+        condition_rows,
+        noisy_records,
+        out_of_fold,
+        read_clean_records,
+        read_noise,
+        record_offsets,
+        site_windows,
+    )
+    from ecg.uncertainty import bands_and_threshold
+
+    scores_path = results_path("stage2/noise_scores.csv")
+    if scores_path.exists():
+        raise RuntimeError(f"{scores_path} exists; the noise study runs once")
+    config = load_config()
+    data_dir = resolve_data_dir(config)
+    raw_dir = data_dir / "raw"
+    stage2_manifest_entries(data_dir, "nstdb")
+    bands, _ = bands_and_threshold(json.loads((RESULTS_DIR / "ood_bands.json").read_text("utf-8")))
+    beats = load_beats(data_dir)
+    beats = beats[(beats["db"] == "mitdb") & beats["record"].isin(DS1)]
+    clean = read_clean_records(DS1, raw_dir, config)
+    site_dir = data_dir / "processed" / "noise"
+    site_dir.mkdir(parents=True, exist_ok=True)
+
+    # The clean level must reproduce the v1 features and out-of-fold logits first.
+    features, windows = build_features(clean, beats, config)
+    saved = load_features(config)
+    pd.testing.assert_frame_equal(features, saved)
+    for pipeline in PIPELINES:
+        if not np.array_equal(windows[pipeline], load_windows(config, saved, pipeline)):
+            raise RuntimeError(f"clean {pipeline} windows differ from the saved ones")
+    oof_dir = data_dir / "processed" / "oof"
+    for model, pipeline in MODELS:
+        ours = out_of_fold(features, windows, model, pipeline, config, MODELS_DIR)
+        keys = ["seed", "record", "sample"]
+        ours = ours.sort_values(keys).reset_index(drop=True)
+        v1 = pd.read_parquet(oof_dir / f"{model}_{pipeline}.parquet")
+        v1 = v1.sort_values(keys).reset_index(drop=True)
+        tolerance = 1e-9 if model == "gbm" else 1e-5
+        gap = np.abs(ours[LOGIT_COLUMNS].to_numpy() - v1[LOGIT_COLUMNS].to_numpy()).max()
+        if not ours[keys].equals(v1[keys]) or gap > tolerance:
+            raise RuntimeError(f"clean {model} {pipeline} does not reproduce v1 (gap {gap})")
+        print(f"clean {model} {pipeline}: reproduces v1, largest logit gap {gap:.2e}")
+
+    with start_run(config, "noise_study") as run:
+        mlflow.log_params({"noise_types": NOISE_TYPES, "levels_db": LEVELS_DB})
+        rows = condition_rows(features, windows, config, MODELS_DIR, bands, "clean", np.nan)
+        np.savez(site_dir / "site_clean.npz", **site_windows(features, windows))
+        for kind in NOISE_TYPES:
+            noise = read_noise(raw_dir, kind, config.signal.fs)
+            offsets = record_offsets(list(DS1), len(noise))
+            for level in LEVELS_DB:
+                records = noisy_records(clean, beats, noise, offsets, level)
+                features, windows = build_features(records, beats, config)
+                rows += condition_rows(features, windows, config, MODELS_DIR, bands, kind, level)
+                np.savez(site_dir / f"site_{kind}_{level}.npz", **site_windows(features, windows))
+                print(f"{kind} {level} dB done")
+        table = pd.DataFrame(rows).assign(mlflow_run_id=run.info.run_id)
+        table.to_csv(scores_path, index=False, float_format="%.4f", lineterminator="\n")
+        mlflow.log_artifact(str(scores_path))
+
+        figure, axes = plt.subplots(1, len(NOISE_TYPES), figsize=(11, 3.4), sharey=True)
+        names = {"bw": "baseline wander", "em": "electrode motion", "ma": "muscle artifact"}
+        for ax, kind in zip(axes, NOISE_TYPES, strict=True):
+            for model, pipeline in MODELS:
+                mine = table[(table["model"] == model) & (table["pipeline"] == pipeline)]
+                curve = mine[mine["noise"] == kind].sort_values("snr_db", ascending=False)
+                clean_value = mine.loc[mine["noise"] == "clean", "macro_f1_nsv_mean"].iloc[0]
+                x = [30, *curve["snr_db"]]
+                y = [clean_value, *curve["macro_f1_nsv_mean"]]
+                ax.plot(x, y, marker="o", label=f"{model.upper()}, {pipeline}")
+            ax.set_xticks([30, *LEVELS_DB], ["clean", *[str(v) for v in LEVELS_DB]])
+            ax.invert_xaxis()
+            ax.set_title(names[kind])
+            ax.set_xlabel("SNR (dB)")
+        axes[0].set_ylabel("N,S,V macro-F1 (DS1 out-of-fold)")
+        axes[-1].legend(fontsize=8)
+        figure.tight_layout()
+        figure_path = results_path("stage2/noise_curve.png")
+        figure.savefig(figure_path, dpi=150)
+        mlflow.log_artifact(str(figure_path))
+    print(table.to_string())
+    print(f"noise_study: MLflow run {run.info.run_id}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -1126,6 +1221,7 @@ def main(argv: list[str] | None = None) -> None:
         "download-stage2", help="stage 2: download NSTDB noise or SVDB into their own manifest"
     )
     stage2_download.add_argument("db", choices=["nstdb", "svdb"])
+    stages.add_parser("noise-study", help="stage 2: v1 DS1 out-of-fold scores with NSTDB noise")
     b2 = stages.add_parser("b2-cv", help="stage 2: DS1 CV with the B2 RR reference")
     b2.add_argument("--model", choices=["gbm", "cnn"], required=True)
     b2.add_argument("--pipeline", choices=PIPELINES, required=True)
@@ -1203,6 +1299,8 @@ def main(argv: list[str] | None = None) -> None:
         run_b1_cv()
     elif args.stage == "download-stage2":
         run_download_stage2(args.db)
+    elif args.stage == "noise-study":
+        run_noise_study()
     elif args.stage == "b2-cv":
         run_b2_cv(args.model, args.pipeline, args.b1)
 

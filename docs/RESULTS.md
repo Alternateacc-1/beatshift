@@ -12,6 +12,7 @@ Contents:
 - [Patient adaptation (H3)](#patient-adaptation-h3)
 - [Development results (DS1 only)](#development-results-ds1-only)
 - [Stage 2: new models and a noise study (DS1 only)](#stage-2-new-models-and-a-noise-study-ds1-only-exploratory)
+- [Stage 2: the SVDB test (H4)](#stage-2-the-svdb-test-h4)
 - [Size and speed](#size-and-speed), [summary figures and strips](#summary-figures-and-strips) and [files](#files)
 
 ## What was run
@@ -462,6 +463,8 @@ A record-level bootstrap of the GBM − CNN difference in macro-F1 on DS1 gives 
 
 Everything in this section was measured on MIT-BIH DS1 only, after the main evaluation. None of it changes a registered model or number above, and no DS2 or INCART beat was scored again. The plan for the new (v2) models is in the pre-registration's Deviations (2026-12-21). Their only test, on the MIT-BIH Supraventricular Arrhythmia Database, comes under a separate registration and is not reported here yet.
 
+*Update (2026-12-21): that test has now run; see [Stage 2: the SVDB test (H4)](#stage-2-the-svdb-test-h4).*
+
 ### B1: why the CNN stops early, and one training change
 
 A run trained every fold for all 40 epochs (seed 0, both pipelines) and recorded the stop fold's measures per epoch, never the scored fold (MLflow run `87fe442003934b10a4c94d45db9c3565`). The rule for what to change was fixed and committed before the run. Outcome (c), every stop-fold measure peaking by epoch 10 while the training loss keeps falling, held on 6 of the 10 curves, exactly the pre-set majority of 6. On those curves the training loss fell from 0.64–0.74 to 0.04–0.06 and the stop fold's weighted cross-entropy rose after its early minimum, which is consistent with overfitting the training folds' records. So the one change the rule allows for (c) was made, AdamW weight decay from 1e-4 to 1e-2, and nothing else was tried.
@@ -518,6 +521,68 @@ How each v1 model's DS1 out-of-fold N,S,V macro-F1 changes when real recorded no
 - The CNN was trained with Gaussian noise at 20–30 dB and baseline wander, the GBM with no augmentation, so the CNN's flat start is partly taught. Reference beat positions remove the missed and extra beats that noise causes in practice, so these scores are an upper bound.
 - The clean row reproduces the v1 cross-validation exactly. A first start of the run was stopped after 3 of 16 conditions, before any score was read, to write the table at full precision; the reported run is MLflow `4c21700208e8499ea9bc534a752da3c2`. Sources: `results/stage2/noise_scores.csv`, `results/stage2/noise_curve.png`.
 
+## Stage 2: the SVDB test (H4)
+
+The new models were tested on the MIT-BIH Supraventricular Arrhythmia Database (SVDB, 78 half-hour records, 128 Hz), a database not used before in this project. The plan was frozen first ([`docs/PREREGISTRATION_STAGE2.md`](PREREGISTRATION_STAGE2.md), commit `ff13b8c`, tag `stage2-plan-frozen`) and registered on OSF ([10.17605/OSF.IO/FXTQJ](https://doi.org/10.17605/OSF.IO/FXTQJ), 2026-12-21 06:03 UTC). The run came after that, on the same day: `python -m ecg svdb-eval` at commit `95d7ac7` (MLflow run `f93e9e704e084e0da810eed384d61876`). It checked the plan text, the SHA-256 of all v1 and v2 model files and the fitted temperatures before reading a signal, and saved every prediction before computing a score. It did not stop, and it was not run again. No DS2 or INCART beat was scored.
+
+Scored beats: 183,710 (N 161,630, S 12,154, V 9,903, F 23). The edge rule dropped 793 beats and the unusable-scale rule none. The 79 Q beats were predicted but not scored. The kept V count is one below the registered label count (9,904): the last annotation of record 860 lies one sample past the end of its signal, so the evaluation drops it and the V beat before it becomes the record's last beat (see the plan's [Deviations](PREREGISTRATION_STAGE2.md#deviations)).
+
+Intervals are 95 % percentile intervals from 10,000 resamples of the 78 records (seed 0), the same draws for every ensemble. No resample was undefined.
+
+### H4: does the B2 reference help the causal GBM?
+
+**Inconclusive.** N,S,V macro-F1 is 0.695 for the GBM, causal, B2 and 0.698 for the GBM, causal (v1): a difference of −0.002 [−0.009, 0.005]. The interval is 0.014 wide, under the 0.10 limit, so the registered rule gives a verdict, and the interval includes 0.
+
+| New ensemble | Compared with | Difference in macro-F1 (N,S,V) | Width | Status |
+|---|---|---|---|---|
+| GBM, causal, B2 | GBM, causal (v1) | −0.002 [−0.009, 0.005] | 0.014 | **H4: inconclusive** |
+| GBM, offline, B2 | GBM, offline (v1) | −0.006 [−0.018, 0.002] | 0.020 | descriptive |
+| CNN, causal, B2 | CNN, causal (v1, served) | −0.036 [−0.052, −0.020] | 0.033 | descriptive |
+| CNN, causal, B1 | CNN, causal (v1, served) | −0.001 [−0.009, 0.007] | 0.015 | descriptive |
+| CNN, causal, B1 and B2 | CNN, causal (v1, served) | −0.014 [−0.029, −0.002] | 0.027 | descriptive |
+
+- The gain that the GBM, causal, B2 showed on DS1 cross-validation (0.696 ± 0.001 against 0.687 ± 0.010 for v1) did not appear on SVDB, where the point estimate is slightly negative.
+- The fix was meant to find more S beats. The GBM, causal, B2 labels 2,636 of the 12,154 S beats correctly, the GBM, causal (v1) 2,671.
+- For the CNN, causal, both ensembles with B2 score lower than v1, with intervals below 0. These comparisons were registered as descriptive, so they carry no verdict.
+
+### Scores on reference beats
+
+Se = sensitivity, +P = positive predictive value (n/a: the class was never predicted).
+
+| Ensemble | Macro-F1 (N,S,V) | Macro-F1 (N,S,V,F) | N Se / +P | S Se / +P | V Se / +P | F Se / +P |
+|---|---|---|---|---|---|---|
+| GBM, offline (v1) | 0.710 [0.657, 0.764] | 0.533 [0.493, 0.574] | 0.986 / 0.950 | 0.238 / 0.659 | 0.872 / 0.761 | 0.000 / 0.000 |
+| GBM, offline, B2 | 0.704 [0.652, 0.759] | 0.528 [0.489, 0.570] | 0.981 / 0.950 | 0.240 / 0.557 | 0.878 / 0.757 | 0.000 / 0.000 |
+| GBM, causal (v1) | 0.698 [0.653, 0.746] | 0.523 [0.490, 0.560] | 0.980 / 0.947 | 0.220 / 0.477 | 0.865 / 0.796 | 0.000 / 0.000 |
+| GBM, causal, B2 | 0.695 [0.649, 0.746] | 0.522 [0.487, 0.560] | 0.978 / 0.946 | 0.217 / 0.454 | 0.870 / 0.795 | 0.000 / 0.000 |
+| CNN, offline (v1) | 0.638 [0.589, 0.689] | 0.478 [0.442, 0.517] | 0.982 / 0.954 | 0.135 / 0.524 | 0.887 / 0.621 | 0.000 / 0.000 |
+| CNN, causal (v1, served) | 0.624 [0.564, 0.685] | 0.468 [0.423, 0.514] | 0.955 / 0.953 | 0.186 / 0.624 | 0.892 / 0.488 | 0.000 / n/a |
+| CNN, causal, B2 | 0.588 [0.531, 0.648] | 0.441 [0.398, 0.486] | 0.948 / 0.953 | 0.131 / 0.545 | 0.911 / 0.448 | 0.000 / 0.000 |
+| CNN, causal, B1 | 0.623 [0.563, 0.684] | 0.467 [0.423, 0.514] | 0.957 / 0.953 | 0.179 / 0.629 | 0.893 / 0.493 | 0.000 / n/a |
+| CNN, causal, B1 and B2 | 0.610 [0.548, 0.674] | 0.457 [0.411, 0.506] | 0.945 / 0.955 | 0.183 / 0.592 | 0.907 / 0.447 | 0.000 / 0.000 |
+
+- Every ensemble finds few S beats: S sensitivity runs from 0.131 (CNN, causal, B2) to 0.240 (GBM, offline, B2).
+- No ensemble labels any of the 23 F beats correctly, so F pulls 4-class macro-F1 down for all of them.
+- Looked at after the result, not registered: record 865 holds 15 % of the S beats, and the GBM, causal finds 2 of its 1,818 with or without B2.
+
+### Scores on detected beats (descriptive)
+
+XQRS detections matched to reference beats within 150 ms. 1,081 of the 183,710 scored beats (959 V, 102 N, 20 S) count as misses of their class: 1,079 had no matching detection, and the edge rule dropped the detection of the other 2.
+
+| Ensemble | Macro-F1 (N,S,V) | Macro-F1 (N,S,V,F) | N Se / +P | S Se / +P | V Se / +P | F Se / +P |
+|---|---|---|---|---|---|---|
+| GBM, offline (v1) | 0.683 [0.628, 0.739] | 0.512 [0.471, 0.555] | 0.982 / 0.950 | 0.235 / 0.640 | 0.776 / 0.705 | 0.000 / 0.000 |
+| GBM, offline, B2 | 0.677 [0.623, 0.732] | 0.507 [0.467, 0.550] | 0.977 / 0.950 | 0.236 / 0.540 | 0.780 / 0.700 | 0.000 / 0.000 |
+| GBM, causal (v1) | 0.662 [0.616, 0.712] | 0.497 [0.462, 0.534] | 0.977 / 0.947 | 0.200 / 0.458 | 0.772 / 0.722 | 0.000 / 0.000 |
+| GBM, causal, B2 | 0.659 [0.612, 0.711] | 0.494 [0.459, 0.534] | 0.974 / 0.947 | 0.198 / 0.427 | 0.774 / 0.721 | 0.000 / 0.000 |
+| CNN, offline (v1) | 0.620 [0.569, 0.671] | 0.465 [0.427, 0.504] | 0.980 / 0.954 | 0.137 / 0.509 | 0.792 / 0.589 | 0.000 / 0.000 |
+| CNN, causal (v1, served) | 0.610 [0.550, 0.671] | 0.457 [0.412, 0.504] | 0.955 / 0.953 | 0.190 / 0.605 | 0.794 / 0.465 | 0.000 / n/a |
+| CNN, causal, B2 | 0.576 [0.519, 0.635] | 0.432 [0.389, 0.477] | 0.947 / 0.953 | 0.137 / 0.531 | 0.813 / 0.426 | 0.000 / 0.000 |
+| CNN, causal, B1 | 0.610 [0.551, 0.670] | 0.457 [0.413, 0.503] | 0.958 / 0.954 | 0.182 / 0.608 | 0.797 / 0.473 | 0.000 / n/a |
+| CNN, causal, B1 and B2 | 0.596 [0.535, 0.660] | 0.447 [0.401, 0.496] | 0.944 / 0.955 | 0.187 / 0.574 | 0.811 / 0.423 | 0.000 / 0.000 |
+
+The lead is a limit of this test: SVDB's `ECG1` is not known to be MLII, the lead every model was trained on. Sources: `results/stage2/svdb/scores.csv`, `h4.csv`, `per_record.csv` and `run.json`, which lists the SHA-256 of every prediction file.
+
 ## Size and speed
 
 On the development laptop's CPU (`results/development/benchmark.csv`). Both are 15-member causal ensembles; a strip's time covers XQRS, features and model.
@@ -568,4 +633,5 @@ The README shows `banner.png` (the 0.948, 0.508 and 0.534 above, rounded to two 
 | H3 per-class breakdown (added at review) | `results/analysis/h3_breakdown.csv` |
 | DS1 cross-validation, development and dataset tables | `results/cv/`, `results/development/`, `results/dataset/` |
 | Stage 2 (B1, B2, noise study, SVDB label counts) | `results/stage2/`, `results/cv/stage2/` |
+| SVDB test (scores, H4, per record, run record) | `results/stage2/svdb/` |
 | Figures | `reports/figures/` (each shown above with its caption) |

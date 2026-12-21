@@ -93,7 +93,7 @@ INCART scoring higher is not evidence of better generalisation: its class mix an
 
 Without record 232, added at review and not registered: trees +0.073 [0.011, 0.114], CNN +0.008 [−0.0005, 0.027]. H3 is scored on each patient's beats after minute 5, so it does not add up with the table above. Sources: `results/final/h1.csv`, `results/final/h2.csv`, `results/h3/verdicts.csv`.
 
-The plan is registered on OSF: [doi.org/10.17605/OSF.IO/JRH3P](https://doi.org/10.17605/OSF.IO/JRH3P), the same as the git tag `preregistration-frozen`. There was one main evaluation of DS2 and INCART. Its command allows one forced rerun after a bug fix; none was needed. H3 then ran once on DS2, as a separate registered run. Later clarifications, and two API smoke tests that used DS2 record 100 by mistake with no score computed, are in the [Deviations](docs/PREREGISTRATION.md#deviations).
+The plan is registered on OSF: [doi.org/10.17605/OSF.IO/JRH3P](https://doi.org/10.17605/OSF.IO/JRH3P), the same as the git tag `preregistration-frozen`. There was one main evaluation of DS2 and INCART. Its command allows one forced rerun after a bug fix; none was needed. H3 then ran once on DS2, as a separate registered run. Later clarifications, and two API smoke tests that used DS2 record 100 by mistake with no score computed, are in the [Deviations](docs/PREREGISTRATION.md#deviations). The Stage 2 test on a third database, the MIT-BIH Supraventricular Arrhythmia Database, has its own registration: [doi.org/10.17605/OSF.IO/FXTQJ](https://doi.org/10.17605/OSF.IO/FXTQJ), the same as [the Stage 2 plan](docs/PREREGISTRATION_STAGE2.md) at the git tag `stage2-plan-frozen`. Its one hypothesis, H4, came out [inconclusive](docs/RESULTS.md#stage-2-the-svdb-test-h4).
 
 </details>
 

@@ -11,7 +11,7 @@ import yaml
 
 from ecg.config import REPO_ROOT
 
-OSF_DOI = "10.17605/OSF.IO/JRH3P"
+OSF_DOIS = ["10.17605/OSF.IO/JRH3P", "10.17605/OSF.IO/FXTQJ"]
 
 
 def load_all() -> tuple[dict, dict, dict]:
@@ -36,8 +36,10 @@ def test_zenodo_metadata_has_what_citation_cff_would_have_given():
     assert "notes" not in zenodo
 
 
-def test_the_registered_plan_is_linked_from_zenodo_and_the_citation_file():
+def test_the_registered_plans_are_linked_from_zenodo_and_the_citation_file():
     _, citation, zenodo = load_all()
     related = {(r["identifier"], r["relation"], r["scheme"]) for r in zenodo["related_identifiers"]}
-    assert (OSF_DOI, "isSupplementTo", "doi") in related
-    assert OSF_DOI in {ref.get("doi") for ref in citation["references"]}
+    cited = {ref.get("doi") for ref in citation["references"]}
+    for doi in OSF_DOIS:
+        assert (doi, "isSupplementTo", "doi") in related
+        assert doi in cited

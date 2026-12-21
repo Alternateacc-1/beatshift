@@ -23,6 +23,11 @@
       "identifier": "10.17605/OSF.IO/JRH3P",
       "relation": "isSupplementTo",
       "scheme": "doi"
+    },
+    {
+      "identifier": "10.17605/OSF.IO/FXTQJ",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
     }
   ]
 }

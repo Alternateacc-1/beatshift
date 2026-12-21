@@ -31,3 +31,12 @@ references:
       name: OSF Registries
     doi: 10.17605/OSF.IO/JRH3P
     url: "https://osf.io/jrh3p"
+  - type: generic
+    title: "BeatShift Stage 2: a record-RR fix in a single registered test on the MIT-BIH Supraventricular Arrhythmia Database, with exploratory noise and training analyses on MIT-BIH DS1"
+    authors:
+      - family-names: Mogare
+        given-names: Tejas
+    publisher:
+      name: OSF Registries
+    doi: 10.17605/OSF.IO/FXTQJ
+    url: "https://osf.io/fxtqj"

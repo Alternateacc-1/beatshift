@@ -136,4 +136,7 @@ A results note is added to the OSF project and linked from this registration. Th
 - First study: 10.17605/OSF.IO/JRH3P
 
 ## Deviations
-None yet.
+### 2026-12-21: written after the SVDB run
+1. **The run.** Registered on OSF as 10.17605/OSF.IO/FXTQJ (2026-12-21 06:03 UTC), then run at commit `95d7ac7` (MLflow `f93e9e704e084e0da810eed384d61876`). The run finished without an error and was not repeated.
+2. **One V beat fewer than the registered count.** Part 4 gives 9,904 kept V beats; the run scored 9,903. The last annotation of record 860 (an N beat) is at sample 230,400 of a signal of 230,400 samples, one past its end. The evaluation, like the first study's, drops annotations outside the signal; the label count did not. So the V beat before it becomes the record's last beat, which the edge rule drops. Every other count matches. Nothing was changed because of this.
+3. **Unusable-scale rule.** It dropped no beat.

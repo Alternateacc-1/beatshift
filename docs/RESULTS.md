@@ -464,14 +464,14 @@ Everything in this section was measured on MIT-BIH DS1 only, after the main eval
 
 ### B1: why the CNN stops early, and one training change
 
-A run trained every fold for all 40 epochs (seed 0, both pipelines) and recorded the stop fold's measures per epoch, never the scored fold (MLflow run `87fe442003934b10a4c94d45db9c3565`). The rule for what to change was fixed and committed before the run. On 6 of the 10 curves every stop-fold measure peaked by epoch 10 while the training loss kept falling (from about 0.69 to about 0.05), and the stop fold's weighted cross-entropy rose: the CNN overfits the three training folds' records. So the one change the rule allows was made, AdamW weight decay from 1e-4 to 1e-2, and nothing else was tried.
+A run trained every fold for all 40 epochs (seed 0, both pipelines) and recorded the stop fold's measures per epoch, never the scored fold (MLflow run `87fe442003934b10a4c94d45db9c3565`). The rule for what to change was fixed and committed before the run. Outcome (c), every stop-fold measure peaking by epoch 10 while the training loss keeps falling, held on 6 of the 10 curves, exactly the pre-set majority of 6. On those curves the training loss fell from 0.64–0.74 to 0.04–0.06 and the stop fold's weighted cross-entropy rose after its early minimum, which is consistent with overfitting the training folds' records. So the one change the rule allows for (c) was made, AdamW weight decay from 1e-4 to 1e-2, and nothing else was tried.
 
 | Model | Pipeline | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | MLflow run |
 |---|---|---|---|---|
 | CNN, v1 | causal | 0.458 ± 0.021 | 0.611 ± 0.029 | `2799968d2e694decbda79416441dae30` |
 | CNN, weight decay 1e-2 (B1) | causal | 0.458 ± 0.009 | 0.611 ± 0.012 | `8c87900b05fa4509be5e22fd1c26cf1a` |
 
-The change does not raise the score; it narrows the spread over seeds. Sources: `results/stage2/b1_curves_epochs.csv`, `results/stage2/b1_curves_rule.csv`, `results/cv/stage2/cv_cnn_causal_train2.csv`.
+The change does not raise the score; the spread over the 3 seeds is narrower. Sources: `results/stage2/b1_curves_epochs.csv`, `results/stage2/b1_curves_rule.csv`, `results/cv/stage2/cv_cnn_causal_train2.csv`.
 
 ### B2: a record RR reference without premature intervals
 

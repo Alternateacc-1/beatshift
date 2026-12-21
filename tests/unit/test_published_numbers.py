@@ -17,11 +17,6 @@ WRITE_UP = "\n".join(
     (REPO_ROOT / name).read_text(encoding="utf-8")
     for name in ("docs/RESULTS.md", "docs/MODEL_CARD.md", "README.md")
 )
-# A number the write-up rounded differently, kept here until Tejas decides on an erratum.
-KNOWN_ERRATA = {
-    # MLflow 2799968d: SD 0.028542 rounds to 0.029; RESULTS.md (DS1 CV table) shows 0.028.
-    "cv.cnn_causal.macro_f1_nsv": "0.611 ± 0.028",
-}
 COUNT_PREFIXES = (
     "counts.",
     "ds2.n_beats",
@@ -34,7 +29,7 @@ COUNT_PREFIXES = (
 
 @pytest.mark.parametrize("key", sorted(NUMBERS))
 def test_every_number_appears_in_the_results_write_up(key):
-    assert KNOWN_ERRATA.get(key, NUMBERS[key]["text"]) in WRITE_UP
+    assert NUMBERS[key]["text"] in WRITE_UP
 
 
 # Test-set rows and model columns of the two main tables in docs/RESULTS.md.
@@ -71,12 +66,6 @@ def test_test_set_scores_sit_in_their_row_and_model_column(key):
     column = COLUMNS.index(model)
     rows = table_cells(ROW_LABELS[test_set])
     assert any(len(r) > column and r[column] == NUMBERS[key]["text"] for r in rows)
-
-
-def test_numbers_under_an_erratum_are_not_printed():
-    for path in ("report/main.typ", "site/index.html"):
-        text = (REPO_ROOT / path).read_text(encoding="utf-8")
-        assert not any(key in text for key in KNOWN_ERRATA), path
 
 
 @pytest.mark.parametrize("key", sorted(NUMBERS))

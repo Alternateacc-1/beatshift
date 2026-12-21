@@ -583,6 +583,33 @@ XQRS detections matched to reference beats within 150 ms. 1,081 of the 183,710 s
 
 The lead is a limit of this test: SVDB's `ECG1` is not known to be MLII, the lead every model was trained on. Sources: `results/stage2/svdb/scores.csv`, `h4.csv`, `per_record.csv` and `run.json`, which lists the SHA-256 of every prediction file.
 
+### Why H4 was inconclusive (exploratory)
+
+Added after the registered result, from the saved predictions only. The plan (`docs/SVDB_FOLLOWUP.md`) was committed before these tables were computed. It explains the result above and does not change it. Tables: `results/stage2/svdb_followup/` (MLflow `4374fead150345a2830706e5682aa81d`).
+
+Two things changed after the first look: the beat-height measure (peak-to-peak and 5–20 Hz instead of signed amplitude) and the added label-transition table.
+
+**B2 targets a pattern that is rare in SVDB.** B2 was built for records like DS2's 232, where S beats set the record's median interval and so look normal against it. There, the v1 reference hides 85 % of the S beats. In SVDB it hides 456 of 12,154 (3.8 %), and B2 reveals 293 of them. Only record 865 has a median that is itself an S-to-S interval, and its S runs are so long (up to 665 beats) that its S beats are not early against the last ten beats either.
+
+**Most missed S beats were already visibly early.**
+
+| S beats, GBM (causal) | Number | Right without B2 | Right with B2 |
+|---|---|---|---|
+| Not premature | 2,737 | 57 | 43 |
+| Premature, visible to the v1 reference | 8,961 | 2,614 | 2,530 |
+| Hidden, not revealed by B2 | 163 | 0 | 3 |
+| Hidden, revealed by B2 | 293 | 0 | 60 |
+
+Premature means an interval below 0.92 of the mean of the last ten. Two thirds of the S beats missed by the GBM (causal) are in the second row, where the reference was not the problem. B2 gained 63 hidden beats and lost a net 98 others. It also added 235 false S labels: 363 more in record 867, 128 fewer in the other records together. S F1 rose in 17 of the 66 records with at least 10 S beats, fell in 35 and did not change in 14, with no clear relation to S share or runs of S beats.
+
+**The weakness on S beats is not specific to SVDB.** For S beats with an interval below 0.8 of the recent mean, the GBM (causal) has a sensitivity of 0.33 on SVDB and 0.38 on DS1 out-of-fold. On SVDB, those it calls N have a more normal shape than those it calls S (median correlation with the record's typical beat 0.95 against 0.90). SVDB's normal beats stay within the DS1 range on RR features (0.7 % outside its central 99 %) more than on shape features (4.9 %). Lead and patients change together, so their effects cannot be separated.
+
+**CNN (causal) with B2.** Its lower score comes mostly from S beats (F1 0.286 to 0.212), then V beats (0.631 to 0.601). Its RR inputs are not out of range: at most 1.5 % of `rr_prev_rec` values fall outside the central 99 % of the training values, with or without B2. Of the 2,513 beats that switched to V, 41 % had an input that moved by 0.01 or less, and between matching single members the change in false V labels runs from −8,231 to +13,289. This is consistent with retraining accounting for part of the loss. N beats whose input moved by more than 0.05 switched more often (27 against 8 per 1,000), so the new input may also play a part. The registered interval covers variation between records, not between trainings.
+
+**Missed V beats.** The V beats XQRS misses are taller than the record's normal beats (median 1.64 times) but wide, and smaller in the 5–20 Hz band XQRS uses (0.76 times, against 1.07 for the V beats it finds). Records 884 and 851 hold 620 of the 959.
+
+These are descriptions, not tests. A different fix for S beats would need another new database.
+
 ## Size and speed
 
 On the development laptop's CPU (`results/development/benchmark.csv`). Both are 15-member causal ensembles; a strip's time covers XQRS, features and model.

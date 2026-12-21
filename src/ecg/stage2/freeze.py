@@ -11,9 +11,11 @@ import numpy as np
 import pandas as pd
 import torch
 
-from ecg.calibrate import fit_temperature
+from ecg.bootstrap import paired_differences
+from ecg.calibrate import fit_temperature, seed_averaged_predictions
 from ecg.cv import LOGIT_COLUMNS
 from ecg.data.download import sha256_of
+from ecg.evaluate import group_matrices, headline_f1, interval
 from ecg.models.gbm import encode
 
 V2_ENSEMBLES = {
@@ -60,3 +62,37 @@ def freeze_ensemble(name: str, model_dir: Path, oof: pd.DataFrame, n_members: in
         "rr_cutoffs": cutoffs,
         "sha256": {p.name: sha256_of(p) for p in files},
     }
+
+
+def ds1_paired_rows(oofs: dict, temperatures: dict, comparisons, counts, level) -> list[dict]:
+    """Each v2 ensemble against its v1 one on DS1 out-of-fold beats (seed-averaged), with a
+    paired record-bootstrap interval of the N, S, V macro-F1 difference. Its width for the
+    H4 pair is the width rule's input."""
+    rows = []
+    for new, old in comparisons:
+        new_pred = seed_averaged_predictions(oofs[new], temperatures[new])
+        old_pred = seed_averaged_predictions(oofs[old], temperatures[old])
+        if not new_pred[["record", "sample"]].equals(old_pred[["record", "sample"]]):
+            raise RuntimeError(f"{new} and {old} cover different DS1 beats")
+        _, new_m = group_matrices(new_pred["aami_class"], new_pred["pred"], new_pred["record"])
+        _, old_m = group_matrices(old_pred["aami_class"], old_pred["pred"], old_pred["record"])
+        point = nsv(new_m.sum(axis=0)) - nsv(old_m.sum(axis=0))
+        low, high, undefined = interval(paired_differences(new_m, old_m, counts, nsv), level)
+        rows.append(
+            {
+                "new": new,
+                "old": old,
+                "new_macro_f1_nsv": nsv(new_m.sum(axis=0)),
+                "old_macro_f1_nsv": nsv(old_m.sum(axis=0)),
+                "delta_macro_f1_nsv": point,
+                "ci_low": low,
+                "ci_high": high,
+                "width": high - low,
+                "n_undefined": undefined,
+            }
+        )
+    return rows
+
+
+def nsv(cm: np.ndarray) -> float:
+    return headline_f1(cm)[1]

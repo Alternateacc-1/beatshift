@@ -1174,7 +1174,8 @@ def run_svdb_labels() -> None:
 
 def run_stage2_freeze() -> None:
     """Freeze the v2 ensembles: temperatures on their DS1 OOF logits, cut-offs and hashes."""
-    from ecg.stage2.freeze import V2_ENSEMBLES, freeze_ensemble
+    from ecg.stage2.freeze import V2_ENSEMBLES, ds1_paired_rows, freeze_ensemble
+    from ecg.stage2.svdb_eval import COMPARISONS
 
     config = load_config()
     path = results_path("stage2/frozen_v2.json")
@@ -1190,6 +1191,16 @@ def run_stage2_freeze() -> None:
         record = {"git_commit": git_commit(), "mlflow_run_id": run.info.run_id, "ensembles": frozen}
         path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
         mlflow.log_artifact(str(path))
+
+        temperatures = json.loads(TEMPERATURES_PATH.read_text(encoding="utf-8"))
+        temperatures |= {name: about["temperature"] for name, about in frozen.items()}
+        oofs = {name: load_oof(config, name) for name in temperatures}
+        ev = config.evaluation
+        counts = resample_counts(len(DS1), ev.bootstrap_resamples, ev.bootstrap_seed)
+        rows = ds1_paired_rows(oofs, temperatures, COMPARISONS, counts, ev.interval_level)
+        paired = pd.DataFrame(rows).assign(mlflow_run_id=run.info.run_id)
+        save_table(paired.set_index(["new", "old"]), "stage2/ds1_paired.csv")
+    print(paired.to_string(index=False))
     for name, about in frozen.items():
         print(f"{name}: T = {about['temperature']:.4f}, {len(about['sha256'])} files")
 

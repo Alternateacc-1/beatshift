@@ -26,6 +26,7 @@ ALLOWED = {
     "h3_breakdown.py",  # per-class table from the saved H3 predictions (added at review)
     "published_numbers.py",  # formats committed result files for the report and site (no model run)
     "readme_figures.py",  # README figures from the saved final-run outputs (no model run)
+    "stage2/svdb_followup.py",  # RR facts of record 232 from its annotations (no model run)
     "uncertainty.py",  # conformal sets and OOD flags on the saved final-evaluation outputs
 }
 

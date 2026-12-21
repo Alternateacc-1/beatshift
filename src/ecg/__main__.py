@@ -1173,6 +1173,29 @@ def run_svdb_labels() -> None:
     print(total.to_string())
 
 
+def run_svdb_followup() -> None:
+    """Descriptive tables explaining the H4 result, from the saved SVDB outputs (no model run)."""
+    import mlflow
+
+    from ecg.stage2.svdb_eval import check_plan_frozen, check_stage2_inputs
+    from ecg.stage2.svdb_followup import followup_tables
+
+    config = load_config()
+    temperatures, cutoffs = check_stage2_inputs(config, check_plan_frozen())
+    by_fold = [cutoffs["gbm_causal_rr2"][f"fold{k}_seed0"] for k in range(config.cv.n_folds)]
+    tables = followup_tables(config, temperatures, by_fold)
+    with start_run(config, "svdb-followup") as run:
+        for name, table in tables.items():
+            path = results_path(f"stage2/svdb_followup/{name}")
+            table.to_csv(path, index=False, lineterminator="\n")
+            mlflow.log_artifact(str(path))
+            print(f"{name}: {len(table)} rows")
+        about = {"git_commit": git_commit(), "mlflow_run_id": run.info.run_id}
+        text = json.dumps(about, indent=1) + "\n"
+        path = results_path("stage2/svdb_followup/run.json")
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def run_stage2_freeze() -> None:
     """Freeze the v2 ensembles: temperatures on their DS1 OOF logits, cut-offs and hashes."""
     from ecg.stage2.freeze import V2_ENSEMBLES, ds1_paired_rows, freeze_ensemble
@@ -1275,6 +1298,7 @@ def main(argv: list[str] | None = None) -> None:
     stage2_download.add_argument("db", choices=["nstdb", "svdb"])
     stages.add_parser("noise-study", help="stage 2: v1 DS1 out-of-fold scores with NSTDB noise")
     stages.add_parser("svdb-labels", help="stage 2: SVDB header facts and label counts only")
+    stages.add_parser("svdb-followup", help="stage 2: tables explaining H4, from saved outputs")
     svdb = stages.add_parser("svdb-eval", help="stage 2: the one SVDB test (or its DS1 dry run)")
     svdb.add_argument("--dry-run", action="store_true", help="same code on three DS1 records")
     stages.add_parser("stage2-freeze", help="stage 2: v2 temperatures, cut-offs and file hashes")
@@ -1359,6 +1383,8 @@ def main(argv: list[str] | None = None) -> None:
         run_noise_study()
     elif args.stage == "svdb-labels":
         run_svdb_labels()
+    elif args.stage == "svdb-followup":
+        run_svdb_followup()
     elif args.stage == "svdb-eval":
         from ecg.stage2.svdb_eval import run_svdb_eval
 

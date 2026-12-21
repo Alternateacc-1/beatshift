@@ -441,6 +441,8 @@ Two models: the LightGBM above, and a small 1D CNN (four convolution blocks on a
 | CNN | causal | 0.458 ± 0.021 | 0.611 ± 0.028 | 0.187 / 0.203 | 0.766 / 0.630 |
 | CNN, no augmentation | offline | 0.461 ± 0.016 | 0.615 ± 0.022 | 0.236 / 0.192 | 0.858 / 0.568 |
 
+*Erratum (2026-12-21): in the CNN, causal row, the SD of macro-F1 (N,S,V) is 0.029, not 0.028: MLflow run `2799968d2e694decbda79416441dae30` logs `macro_f1_nsv_sd` = 0.028541952667478384, which rounds to 0.029 (0.611 ± 0.029). The row above is left as first published.*
+
 Pooled out-of-fold beats on DS1, means ± SD over 3 seeds; 15 models per row (5 folds × 3 seeds), every run deterministic. These numbers choose nothing about the test sets and say nothing about them. On DS1 the CNN does not beat the gradient-boosted trees, and it stops training early on most folds (best epoch 1–5), so it may be under-trained. Sources: `results/cv/cv_<model>_<pipeline>.csv`.
 
 ### Calibration on DS1

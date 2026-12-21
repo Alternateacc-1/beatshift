@@ -1,0 +1,11 @@
+,pipeline,scored_fold,v1_epoch,peak_macro_f1,peak_macro_f1_nsv,min_weighted_ce,mean_abs_change_macro_f1,a_nsv_keeps_rising,b_ce_improves_and_noisy,c_early_peaks_loss_falls
+0,causal,0,3,3,3,1,0.0483,False,False,True
+1,causal,1,4,4,4,16,0.0166,False,False,False
+2,causal,2,3,31,31,3,0.0400,True,False,False
+3,causal,3,19,19,19,17,0.0292,False,False,False
+4,causal,4,4,4,4,2,0.0243,False,True,True
+5,offline,0,5,5,5,1,0.0339,False,False,True
+6,offline,1,4,4,4,5,0.0116,False,False,True
+7,offline,2,2,10,10,2,0.0278,True,False,True
+8,offline,3,17,17,17,17,0.0199,False,False,False
+9,offline,4,1,1,1,1,0.0068,False,False,True

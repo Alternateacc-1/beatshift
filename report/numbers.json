@@ -747,6 +747,390 @@
   "source": "results/development/leaky.csv",
   "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
  },
+ "noise.bw_0.cnn_causal.macro_f1_nsv": {
+  "text": "0.559 ± 0.025",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_0.cnn_offline.macro_f1_nsv": {
+  "text": "0.595 ± 0.025",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_0.gbm_causal.macro_f1_nsv": {
+  "text": "0.584 ± 0.008",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_0.gbm_offline.macro_f1_nsv": {
+  "text": "0.611 ± 0.009",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_12.cnn_causal.macro_f1_nsv": {
+  "text": "0.616 ± 0.032",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_12.cnn_offline.macro_f1_nsv": {
+  "text": "0.642 ± 0.028",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_12.gbm_causal.macro_f1_nsv": {
+  "text": "0.667 ± 0.010",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_12.gbm_offline.macro_f1_nsv": {
+  "text": "0.663 ± 0.007",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_18.cnn_causal.macro_f1_nsv": {
+  "text": "0.615 ± 0.031",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_18.cnn_offline.macro_f1_nsv": {
+  "text": "0.645 ± 0.027",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_18.gbm_causal.macro_f1_nsv": {
+  "text": "0.677 ± 0.008",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_18.gbm_offline.macro_f1_nsv": {
+  "text": "0.670 ± 0.009",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_24.cnn_causal.macro_f1_nsv": {
+  "text": "0.613 ± 0.028",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_24.cnn_offline.macro_f1_nsv": {
+  "text": "0.644 ± 0.026",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_24.gbm_causal.macro_f1_nsv": {
+  "text": "0.685 ± 0.011",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_24.gbm_offline.macro_f1_nsv": {
+  "text": "0.675 ± 0.012",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_6.cnn_causal.macro_f1_nsv": {
+  "text": "0.600 ± 0.031",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_6.cnn_offline.macro_f1_nsv": {
+  "text": "0.632 ± 0.028",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_6.gbm_causal.macro_f1_nsv": {
+  "text": "0.645 ± 0.013",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.bw_6.gbm_offline.macro_f1_nsv": {
+  "text": "0.645 ± 0.000",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.clean.cnn_causal.macro_f1_nsv": {
+  "text": "0.611 ± 0.029",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.clean.cnn_offline.macro_f1_nsv": {
+  "text": "0.642 ± 0.027",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.clean.gbm_causal.macro_f1_nsv": {
+  "text": "0.687 ± 0.010",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.clean.gbm_offline.macro_f1_nsv": {
+  "text": "0.677 ± 0.012",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_0.cnn_causal.macro_f1_nsv": {
+  "text": "0.485 ± 0.018",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_0.cnn_offline.macro_f1_nsv": {
+  "text": "0.505 ± 0.047",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_0.gbm_causal.macro_f1_nsv": {
+  "text": "0.483 ± 0.004",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_0.gbm_offline.macro_f1_nsv": {
+  "text": "0.492 ± 0.012",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_12.cnn_causal.macro_f1_nsv": {
+  "text": "0.570 ± 0.020",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_12.cnn_offline.macro_f1_nsv": {
+  "text": "0.606 ± 0.027",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_12.gbm_causal.macro_f1_nsv": {
+  "text": "0.586 ± 0.007",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_12.gbm_offline.macro_f1_nsv": {
+  "text": "0.594 ± 0.010",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_18.cnn_causal.macro_f1_nsv": {
+  "text": "0.598 ± 0.027",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_18.cnn_offline.macro_f1_nsv": {
+  "text": "0.639 ± 0.030",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_18.gbm_causal.macro_f1_nsv": {
+  "text": "0.645 ± 0.011",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_18.gbm_offline.macro_f1_nsv": {
+  "text": "0.646 ± 0.003",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_24.cnn_causal.macro_f1_nsv": {
+  "text": "0.609 ± 0.030",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_24.cnn_offline.macro_f1_nsv": {
+  "text": "0.647 ± 0.027",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_24.gbm_causal.macro_f1_nsv": {
+  "text": "0.672 ± 0.010",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_24.gbm_offline.macro_f1_nsv": {
+  "text": "0.662 ± 0.007",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_6.cnn_causal.macro_f1_nsv": {
+  "text": "0.528 ± 0.013",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_6.cnn_offline.macro_f1_nsv": {
+  "text": "0.539 ± 0.029",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_6.gbm_causal.macro_f1_nsv": {
+  "text": "0.523 ± 0.005",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.em_6.gbm_offline.macro_f1_nsv": {
+  "text": "0.525 ± 0.013",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_0.cnn_causal.macro_f1_nsv": {
+  "text": "0.451 ± 0.028",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_0.cnn_offline.macro_f1_nsv": {
+  "text": "0.463 ± 0.016",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_0.gbm_causal.macro_f1_nsv": {
+  "text": "0.501 ± 0.003",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_0.gbm_offline.macro_f1_nsv": {
+  "text": "0.546 ± 0.005",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_12.cnn_causal.macro_f1_nsv": {
+  "text": "0.562 ± 0.041",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_12.cnn_offline.macro_f1_nsv": {
+  "text": "0.604 ± 0.026",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_12.gbm_causal.macro_f1_nsv": {
+  "text": "0.628 ± 0.012",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_12.gbm_offline.macro_f1_nsv": {
+  "text": "0.642 ± 0.005",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_18.cnn_causal.macro_f1_nsv": {
+  "text": "0.601 ± 0.040",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_18.cnn_offline.macro_f1_nsv": {
+  "text": "0.636 ± 0.027",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_18.gbm_causal.macro_f1_nsv": {
+  "text": "0.668 ± 0.010",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_18.gbm_offline.macro_f1_nsv": {
+  "text": "0.664 ± 0.008",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_24.cnn_causal.macro_f1_nsv": {
+  "text": "0.613 ± 0.032",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_24.cnn_offline.macro_f1_nsv": {
+  "text": "0.645 ± 0.026",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_24.gbm_causal.macro_f1_nsv": {
+  "text": "0.679 ± 0.010",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_24.gbm_offline.macro_f1_nsv": {
+  "text": "0.670 ± 0.008",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_6.cnn_causal.macro_f1_nsv": {
+  "text": "0.506 ± 0.032",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_6.cnn_offline.macro_f1_nsv": {
+  "text": "0.542 ± 0.018",
+  "model": "CNN, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_6.gbm_causal.macro_f1_nsv": {
+  "text": "0.563 ± 0.009",
+  "model": "GBM, causal",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
+ "noise.ma_6.gbm_offline.macro_f1_nsv": {
+  "text": "0.601 ± 0.009",
+  "model": "GBM, offline",
+  "source": "results/stage2/noise_scores.csv",
+  "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
+ },
  "s232.cnn_offline_calls_s": {
   "text": "39.7 %",
   "model": "CNN, offline",

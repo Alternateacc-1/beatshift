@@ -11,6 +11,7 @@ Contents:
 - [Uncertainty and shift](#uncertainty-and-shift-descriptive)
 - [Patient adaptation (H3)](#patient-adaptation-h3)
 - [Development results (DS1 only)](#development-results-ds1-only)
+- [Stage 2: new models and a noise study (DS1 only)](#stage-2-new-models-and-a-noise-study-ds1-only-exploratory)
 - [Size and speed](#size-and-speed), [summary figures and strips](#summary-figures-and-strips) and [files](#files)
 
 ## What was run
@@ -457,6 +458,66 @@ Each model's probabilities are rescaled by one temperature T, fitted on its DS1 
 
 A record-level bootstrap of the GBM − CNN difference in macro-F1 on DS1 gives 0.026, 95 % interval [−0.013, 0.063]. The planned test-set comparison can only separate the models if this interval is narrow enough; it is not (√2 × width = 0.108 > 0.10), so the GBM-vs-CNN comparison on the test sets will be reported as descriptive, as the analysis plan says it must be in that case. Source: `results/h2_power.csv`.
 
+## Stage 2: new models and a noise study (DS1 only, exploratory)
+
+Everything in this section was measured on MIT-BIH DS1 only, after the main evaluation. None of it changes a registered model or number above, and no DS2 or INCART beat was scored again. The plan for the new (v2) models is in the pre-registration's Deviations (2026-12-21). Their only test, on the MIT-BIH Supraventricular Arrhythmia Database, comes under a separate registration and is not reported here yet.
+
+### B1: why the CNN stops early, and one training change
+
+A run trained every fold for all 40 epochs (seed 0, both pipelines) and recorded the stop fold's measures per epoch, never the scored fold (MLflow run `87fe442003934b10a4c94d45db9c3565`). The rule for what to change was fixed and committed before the run. On 6 of the 10 curves every stop-fold measure peaked by epoch 10 while the training loss kept falling (from about 0.69 to about 0.05), and the stop fold's weighted cross-entropy rose: the CNN overfits the three training folds' records. So the one change the rule allows was made, AdamW weight decay from 1e-4 to 1e-2, and nothing else was tried.
+
+| Model | Pipeline | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | MLflow run |
+|---|---|---|---|---|
+| CNN, v1 | causal | 0.458 ± 0.021 | 0.611 ± 0.029 | `2799968d2e694decbda79416441dae30` |
+| CNN, weight decay 1e-2 (B1) | causal | 0.458 ± 0.009 | 0.611 ± 0.012 | `8c87900b05fa4509be5e22fd1c26cf1a` |
+
+The change does not raise the score; it narrows the spread over seeds. Sources: `results/stage2/b1_curves_epochs.csv`, `results/stage2/b1_curves_rule.csv`, `results/cv/stage2/cv_cnn_causal_train2.csv`.
+
+### B2: a record RR reference without premature intervals
+
+`rr_prev_rec` divides the previous RR interval by a record reference. B2 builds that reference only from intervals whose ratio to the mean of the last 10 intervals is at least a cut-off c, fitted by Youden's J between DS1 N and S beats on the three training folds of each round (lowest value on ties). The fitted values are 0.913, 0.936, 0.916, 0.922 and 0.922 for scored folds 0 to 4; the value on all of DS1, 0.915, is not used. Source: `results/stage2/b2_cutoffs.csv`.
+
+| Model | Pipeline | Macro-F1 (N,S,V,F) | Macro-F1 (N,S,V) | S F1 | MLflow run |
+|---|---|---|---|---|---|
+| GBM, B2 | causal | 0.522 ± 0.001 | 0.696 ± 0.001 | 0.260 ± 0.005 | `c5b5a3113b05412b80f6f246f5f179fd` |
+| GBM, B2 | offline | 0.507 ± 0.008 | 0.676 ± 0.010 | 0.206 ± 0.032 | `3bcf921fd82b4fe98be1f1c2d8317c27` |
+| CNN, B2 | causal | 0.457 ± 0.016 | 0.610 ± 0.021 | 0.182 ± 0.011 | `303d3b579f4d4d62b87db654289c0264` |
+| CNN, B1 and B2 | causal | 0.461 ± 0.016 | 0.615 ± 0.021 | 0.206 ± 0.032 | `4cbbdb8254034c72b40f5358964c6761` |
+
+Pooled DS1 out-of-fold beats, mean ± SD over 3 seeds, as in the v1 table above. For comparison, the v1 GBM, causal scores 0.687 ± 0.010 (N,S,V) with S F1 0.241 ± 0.031. Sources: `results/cv/stage2/cv_<model>.csv`.
+
+### Noise study
+
+How each v1 model's DS1 out-of-fold N,S,V macro-F1 changes when real recorded noise from the MIT-BIH Noise Stress Test Database is added to the whole record. The plan (`docs/NOISE_STUDY.md`) was committed before any noisy signal was built. Noise power follows PhysioNet's `nst`; the noisy signal goes through the unchanged v1 pipeline, with reference beat positions. Each cell is the mean ± SD over 3 seeds. The last column is the share of the served model's beats outside the DS1 OOD bands (in-sample at the clean level, where the bands were fitted).
+
+| Noise | SNR | GBM, offline | GBM, causal | CNN, offline | CNN, causal (served) | Out-of-range beats, CNN, causal (served) |
+|---|---|---|---|---|---|---|
+| none | — | 0.677 ± 0.012 | 0.687 ± 0.010 | 0.642 ± 0.027 | 0.611 ± 0.029 | 3.7 % |
+| baseline wander | 24 dB | 0.675 ± 0.012 | 0.685 ± 0.011 | 0.644 ± 0.026 | 0.613 ± 0.028 | 2.6 % |
+| baseline wander | 18 dB | 0.670 ± 0.009 | 0.677 ± 0.008 | 0.645 ± 0.027 | 0.615 ± 0.031 | 2.5 % |
+| baseline wander | 12 dB | 0.663 ± 0.007 | 0.667 ± 0.010 | 0.642 ± 0.028 | 0.616 ± 0.032 | 3.2 % |
+| baseline wander | 6 dB | 0.645 ± 0.000 | 0.645 ± 0.013 | 0.632 ± 0.028 | 0.600 ± 0.031 | 9.6 % |
+| baseline wander | 0 dB | 0.611 ± 0.009 | 0.584 ± 0.008 | 0.595 ± 0.025 | 0.559 ± 0.025 | 40.9 % |
+| electrode motion | 24 dB | 0.662 ± 0.007 | 0.672 ± 0.010 | 0.647 ± 0.027 | 0.609 ± 0.030 | 2.4 % |
+| electrode motion | 18 dB | 0.646 ± 0.003 | 0.645 ± 0.011 | 0.639 ± 0.030 | 0.598 ± 0.027 | 4.0 % |
+| electrode motion | 12 dB | 0.594 ± 0.010 | 0.586 ± 0.007 | 0.606 ± 0.027 | 0.570 ± 0.020 | 26.5 % |
+| electrode motion | 6 dB | 0.525 ± 0.013 | 0.523 ± 0.005 | 0.539 ± 0.029 | 0.528 ± 0.013 | 68.5 % |
+| electrode motion | 0 dB | 0.492 ± 0.012 | 0.483 ± 0.004 | 0.505 ± 0.047 | 0.485 ± 0.018 | 95.1 % |
+| muscle artifact | 24 dB | 0.670 ± 0.008 | 0.679 ± 0.010 | 0.645 ± 0.026 | 0.613 ± 0.032 | 6.7 % |
+| muscle artifact | 18 dB | 0.664 ± 0.008 | 0.668 ± 0.010 | 0.636 ± 0.027 | 0.601 ± 0.040 | 14.2 % |
+| muscle artifact | 12 dB | 0.642 ± 0.005 | 0.628 ± 0.012 | 0.604 ± 0.026 | 0.562 ± 0.041 | 28.1 % |
+| muscle artifact | 6 dB | 0.601 ± 0.009 | 0.563 ± 0.009 | 0.542 ± 0.018 | 0.506 ± 0.032 | 55.8 % |
+| muscle artifact | 0 dB | 0.546 ± 0.005 | 0.501 ± 0.003 | 0.463 ± 0.016 | 0.451 ± 0.028 | 83.0 % |
+
+![N,S,V macro-F1 on DS1 out-of-fold beats against SNR, one panel per noise type](../results/stage2/noise_curve.png)
+
+*N,S,V macro-F1 on DS1 out-of-fold beats against SNR, one panel per noise type, one line per v1 model.*
+
+- Electrode motion hurts most: at 6 dB every model is near 0.52–0.54, and the OOD flag marks most beats out of range.
+- Under muscle artifact the GBMs hold up better than the CNNs. Under baseline wander both CNNs stay within 0.005 of their clean score down to 12 dB.
+- The CNN was trained with Gaussian noise at 20–30 dB and baseline wander, the GBM with no augmentation, so the CNN's flat start is partly taught. Reference beat positions remove the missed and extra beats that noise causes in practice, so these scores are an upper bound.
+- The clean row reproduces the v1 cross-validation exactly. A first start of the run was stopped after 3 of 16 conditions, before any score was read, to write the table at full precision; the reported run is MLflow `4c21700208e8499ea9bc534a752da3c2`. Sources: `results/stage2/noise_scores.csv`, `results/stage2/noise_curve.png`.
+
 ## Size and speed
 
 On the development laptop's CPU (`results/development/benchmark.csv`). Both are 15-member causal ensembles; a strip's time covers XQRS, features and model.
@@ -506,4 +567,5 @@ The README shows `banner.png` (the 0.948, 0.508 and 0.534 above, rounded to two 
 | H3 scores, verdicts, per record, real k, run record | `results/h3/` |
 | H3 per-class breakdown (added at review) | `results/analysis/h3_breakdown.csv` |
 | DS1 cross-validation, development and dataset tables | `results/cv/`, `results/development/`, `results/dataset/` |
+| Stage 2 (B1, B2, noise study, SVDB label counts) | `results/stage2/`, `results/cv/stage2/` |
 | Figures | `reports/figures/` (each shown above with its caption) |

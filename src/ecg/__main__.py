@@ -964,6 +964,91 @@ def run_b1_cv() -> None:
     print(pooled.loc[["mean", "sd"], SUMMARY_COLUMNS])
 
 
+def run_b2_cv(model: str, pipeline: str, with_b1: bool = False) -> None:
+    """DS1 CV with the B2 RR reference, its cut-off fitted on each round's training folds."""
+    from ecg.stage2.b2 import LOCAL_COLUMN, fold_cutoffs, rr2_column, rr2_fit_predict, youden_cutoff
+
+    config = load_config()
+    features = load_features(config)
+    beats = load_beats(resolve_data_dir(config))
+    beats = beats.loc[beats["record"].isin(set(features["record"])), ["record", "sample"]]
+    name = f"{model}_{pipeline}{'_train2' if with_b1 else ''}_rr2"
+    model_dir = MODELS_DIR / "stage2" / name
+    provenance = model_provenance(config, pipeline)
+    params = {
+        "model": model,
+        "pipeline": pipeline,
+        "rr_reference": "b2",
+        **model_dir_param(model_dir),
+    }
+    labels = {"evaluation": CV_LABEL, "model": model, "pipeline": pipeline, "rr_reference": "b2"}
+
+    if model == "gbm":
+        if with_b1:
+            raise ValueError("--b1 applies to the CNN only")
+        columns = feature_columns(pipeline, config.morphology, pipeline)
+        params.update({f"gbm_{k}": v for k, v in config.gbm.model_dump().items()})
+
+        def make_inner(changed, about):
+            return gbm_fit_predict(changed, columns, config, model_dir, {**provenance, **about})
+
+    else:
+        from ecg.stage2.b1 import b1_fit_predict, b1_settings
+        from ecg.train import cnn_fit_predict
+
+        if pipeline != "causal":
+            raise ValueError("the v2 CNN is causal only")
+        rr_columns = RR_SETS[pipeline]
+        windows = scored_windows(features, load_windows(config, features, pipeline))
+        if with_b1:
+            choice = json.loads(results_path(B1_CHOICE).read_text(encoding="utf-8"))["choice"]
+            cnn, stop_measure = b1_settings(choice, config.cnn)
+            config = config.model_copy(update={"cnn": cnn})
+            provenance = {**model_provenance(config, pipeline), "b1": choice}
+            params.update({"b1": choice, "stop_measure": stop_measure})
+            labels["b1"] = choice
+
+            def make_inner(changed, about):
+                about = {**provenance, **about, "stop_measure": stop_measure}
+                return b1_fit_predict(
+                    changed, windows, rr_columns, config, stop_measure, model_dir, about
+                )
+
+        else:
+
+            def make_inner(changed, about):
+                return cnn_fit_predict(
+                    changed, windows, rr_columns, config, model_dir, {**provenance, **about}
+                )
+
+        params.update({f"cnn_{k}": v for k, v in config.cnn.model_dump().items()})
+
+    data = scored_beats(features)
+    cutoffs = fold_cutoffs(data, config.cv.n_folds)
+    n_and_s = data[data["aami_class"].isin(["N", "S"])]
+    all_ds1 = youden_cutoff(
+        n_and_s[LOCAL_COLUMN].to_numpy(), (n_and_s["aami_class"] == "S").to_numpy()
+    )
+    params.update({f"rr_cutoff_fold{k}": c for k, c in cutoffs.items()})
+    params["rr_cutoff_all_ds1_descriptive"] = all_ds1
+    rows = [{"scored_fold": k, "cutoff": c, "used": True} for k, c in cutoffs.items()]
+    rows.append({"scored_fold": "all DS1", "cutoff": all_ds1, "used": False})
+    table = pd.DataFrame(rows)
+    table.to_csv(results_path("stage2/b2_cutoffs.csv"), index=False, lineterminator="\n")
+    print(table.to_string(index=False))
+
+    def make_fit_predict(scored):
+        def rr2_for_cutoff(cutoff):
+            return rr2_column(scored, beats, config, cutoff, pipeline)
+
+        return rr2_fit_predict(scored, rr2_for_cutoff, pipeline, cutoffs, make_inner)
+
+    pooled = cv_run(
+        config, features, make_fit_predict, f"cv_{name}", params, labels, name, f"stage2/cv_{name}"
+    )
+    print(pooled.loc[["mean", "sd"], SUMMARY_COLUMNS])
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m ecg")
     stages = parser.add_subparsers(dest="stage", required=True)
@@ -1027,6 +1112,10 @@ def main(argv: list[str] | None = None) -> None:
     stages.add_parser("numbers", help="format every published number into report/numbers.json")
     stages.add_parser("b1-curves", help="stage 2: per-epoch CNN curves on DS1 and the B1 rule")
     stages.add_parser("b1-cv", help="stage 2: DS1 CV of the causal CNN with the chosen B1 change")
+    b2 = stages.add_parser("b2-cv", help="stage 2: DS1 CV with the B2 RR reference")
+    b2.add_argument("--model", choices=["gbm", "cnn"], required=True)
+    b2.add_argument("--pipeline", choices=PIPELINES, required=True)
+    b2.add_argument("--b1", action="store_true", help="CNN only: also use the chosen B1 change")
     args = parser.parse_args(argv)
 
     if args.stage == "download":
@@ -1098,6 +1187,8 @@ def main(argv: list[str] | None = None) -> None:
         run_b1_curves()
     elif args.stage == "b1-cv":
         run_b1_cv()
+    elif args.stage == "b2-cv":
+        run_b2_cv(args.model, args.pipeline, args.b1)
 
 
 if __name__ == "__main__":

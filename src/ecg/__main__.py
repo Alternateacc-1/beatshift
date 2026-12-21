@@ -1128,7 +1128,8 @@ def run_noise_study() -> None:
                 np.savez(site_dir / f"site_{kind}_{level}.npz", **site_windows(features, windows))
                 print(f"{kind} {level} dB done")
         table = pd.DataFrame(rows).assign(mlflow_run_id=run.info.run_id)
-        table.to_csv(scores_path, index=False, float_format="%.4f", lineterminator="\n")
+        # Full precision, so a published mean ± SD is rounded once, from the true value.
+        table.to_csv(scores_path, index=False, lineterminator="\n")
         mlflow.log_artifact(str(scores_path))
 
         figure, axes = plt.subplots(1, len(NOISE_TYPES), figsize=(11, 3.4), sharey=True)

@@ -1,0 +1,24 @@
+{
+ "git_commit": "0bac8e97d49a7d412fa375868f9487255f4a9739",
+ "frozen_plan_commit": null,
+ "mlflow_run_id": "4e2d7c34da5d4533b8828b77171efb4d",
+ "prediction_sha256": {
+  "reference_beats.parquet": "aee7607e98459e87b74f970ce5819554b8fc3b02de9e165af966e2024352f901",
+  "reference_reasons.parquet": "263636a8010b3983f1bff630776a7baef898c888fad41ed7528b0c93d7231f7c",
+  "reference_logits.npz": "b2a1c8e8685c55ab3f16a23fc405d0dc577c73fea0487c1523a7fd024992730d",
+  "detected_beats.parquet": "49cca16997615834d8ac293eded9eed67a6dd1354bd17850c8a88448cba9e293",
+  "detected_reasons.parquet": "8f10f903ae56fa6b2974336b8aa84e12ccc5d621de356b32ede95b17deb852cd",
+  "detected_logits.npz": "4004cdd847e045185696d122fbe06832e6416bfac04c4fb4dec9d1d5c245e933"
+ },
+ "largest_oof_logit_gap": {
+  "gbm_offline": 0.0,
+  "gbm_causal": 0.0,
+  "cnn_offline": 0.0008366107940673828,
+  "cnn_causal": 0.0005681216716766357,
+  "gbm_causal_rr2": 0.0,
+  "gbm_offline_rr2": 0.0,
+  "cnn_causal_rr2": 0.0005285739898681641,
+  "cnn_causal_train2": 0.00033339858055114746,
+  "cnn_causal_train2_rr2": 0.0004742145538330078
+ }
+}

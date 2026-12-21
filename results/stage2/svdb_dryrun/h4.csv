@@ -1,0 +1,6 @@
+new,old,delta_macro_f1_nsv,ci_low,ci_high,width,n_undefined,decision,mlflow_run_id
+gbm_causal_rr2,gbm_causal,0.0090,0.0000,0.0108,0.0108,0,inconclusive,4e2d7c34da5d4533b8828b77171efb4d
+gbm_offline_rr2,gbm_offline,-0.0000,-0.0001,0.0000,0.0001,0,descriptive,4e2d7c34da5d4533b8828b77171efb4d
+cnn_causal_rr2,cnn_causal,-0.0004,-0.0040,0.0426,0.0466,0,descriptive,4e2d7c34da5d4533b8828b77171efb4d
+cnn_causal_train2,cnn_causal,0.0121,0.0011,0.1501,0.1490,0,descriptive,4e2d7c34da5d4533b8828b77171efb4d
+cnn_causal_train2_rr2,cnn_causal,-0.0128,-0.0402,0.0000,0.0402,0,descriptive,4e2d7c34da5d4533b8828b77171efb4d

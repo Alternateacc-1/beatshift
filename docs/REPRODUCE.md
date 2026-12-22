@@ -128,6 +128,7 @@ The PDFs need [Typst](https://typst.app/) 0.15.1 and are attached to the release
 | `report/numbers.json` | `numbers` | from the files above and MLflow |
 | `site/data/*.json`, `site/drawn/*.json`, `results/analysis/site_counts.json` | `site-data` | from the recordings and the saved predictions; only the demo strips (DS1) are run through the served model |
 | `site/stills/*.webp` | `node site/draw-stills.mjs` | pictures of the 3D scenes, taken from a served build with Playwright |
+| `reports/figures/cards.gif` | `node site/draw-gif.mjs` | the cards scene, recorded the same way |
 | figures `banner`, `hero`, `summary`, `strip_served_typical`, `strip_served_232`, `strip_typical_simple`, `strip_232_simple` | `readme-figures` | from committed results and the saved final-run outputs |
 
 `build-beats` needs both databases because it also counts the INCART labels. `final-report`, `uncertainty`, `h3-breakdown` and `readme-figures` read saved outputs only and never run a model on the test sets.

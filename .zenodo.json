@@ -1,7 +1,7 @@
 {
   "title": "BeatShift: pre-registered inter-patient ECG beat classification",
   "upload_type": "software",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "creators": [
     {
       "name": "Mogare, Tejas"
@@ -9,12 +9,13 @@
   ],
   "license": "mit",
   "access_right": "open",
-  "description": "<p>BeatShift measures how heartbeat classifiers trained on the MIT-BIH Arrhythmia Database score when the people in training and test are kept apart. It labels each beat as normal (N), supraventricular (S), ventricular (V) or fusion (F) with two models (gradient-boosted trees and a small 1D CNN), each in an offline and a causal version. The analysis plan was frozen and registered on OSF before any test prediction; the main evaluation on MIT-BIH DS2 (22 records, one of them from the same man as a training record) and on the INCART database ran once from that plan. The repository holds the pipeline, the saved results, the registered plan and its deviations, and a FastAPI service for the causal CNN.</p><p>Research software. Not a medical device. Not for diagnosis.</p>",
+  "description": "<p>BeatShift measures how heartbeat classifiers trained on the MIT-BIH Arrhythmia Database score when the people in training and test are kept apart. It labels each beat as normal (N), supraventricular (S), ventricular (V) or fusion (F) with two models (gradient-boosted trees and a small 1D CNN), each in an offline and a causal version. The analysis plan was frozen and registered on OSF before any test prediction; the main evaluation on MIT-BIH DS2 (22 records, one of them from the same man as a training record) and on the INCART database ran once from that plan. A second registered test, on the MIT-BIH Supraventricular Arrhythmia Database, asked whether a changed RR-interval reference raises the score of the causal trees; the result was inconclusive, and an exploratory follow-up explains why. The repository holds the pipeline, the saved results, both registered plans and their deviations, a technical report, a static project site and a FastAPI service for the causal CNN.</p><p>Research software. Not a medical device. Not for diagnosis.</p>",
   "keywords": [
     "ECG",
     "arrhythmia",
     "MIT-BIH",
     "INCART",
+    "SVDB",
     "pre-registration",
     "conformal prediction"
   ],

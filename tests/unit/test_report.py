@@ -1,13 +1,17 @@
-"""The report prints no score of its own: every decimal or grouped number comes from numbers.json.
+"""The report and the one-page summary print no score typed by hand: every decimal or grouped
+number comes from numbers.json.
 
 Method constants that are part of the design, not results, are listed with their meaning.
 """
 
 import re
+import tomllib
+
+import pytest
 
 from ecg.config import REPO_ROOT
 
-REPORT = REPO_ROOT / "report" / "main.typ"
+REPORTS = ["main.typ", "one_page.typ"]
 ALLOWED = {
     "0.25 s",  # window start before the R peak
     "0.45 s",  # window end after the R peak, the causal limit
@@ -40,9 +44,27 @@ def prose_numbers(text: str) -> list[str]:
     return found
 
 
-def test_the_report_quotes_no_result_by_hand():
-    found = prose_numbers(REPORT.read_text(encoding="utf-8"))
-    assert [n for n in found if n not in ALLOWED] == []
+def project_version() -> str:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return pyproject["project"]["version"]
+
+
+@pytest.mark.parametrize("name", REPORTS)
+def test_the_report_quotes_no_result_by_hand(name):
+    found = prose_numbers((REPO_ROOT / "report" / name).read_text(encoding="utf-8"))
+    assert [n for n in found if n not in ALLOWED and n != project_version()] == []
+
+
+@pytest.mark.parametrize("name", REPORTS)
+def test_h4_is_never_described_as_a_failed_fix(name):
+    text = (REPO_ROOT / "report" / name).read_text(encoding="utf-8").lower()
+    assert "h4.gbm_causal_rr2.verdict" in text
+    assert not re.search(r"(?:fix|change|b2)\s+(?:has\s+)?fail|did not work|does not work", text)
+
+
+def test_the_one_page_summary_names_the_current_version():
+    text = (REPO_ROOT / "report" / "one_page.typ").read_text(encoding="utf-8")
+    assert f"version {project_version()}" in text
 
 
 def test_a_typed_score_is_caught():

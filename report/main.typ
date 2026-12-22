@@ -34,20 +34,22 @@
   #v(0.4em)
   Tejas Mogare \
   #text(size: 9pt)[Code: #link("https://github.com/Alternateacc-1/beatshift")[github.com/Alternateacc-1/beatshift] · Archive: #link("https://doi.org/10.5281/zenodo.25113221")[doi.org/10.5281/zenodo.25113221] \
-  Registered analysis plan: #link("https://doi.org/10.17605/OSF.IO/JRH3P")[doi.org/10.17605/OSF.IO/JRH3P]]
+  Registered plans: #link("https://doi.org/10.17605/OSF.IO/JRH3P")[doi.org/10.17605/OSF.IO/JRH3P] · Stage 2: #link("https://doi.org/10.17605/OSF.IO/FXTQJ")[doi.org/10.17605/OSF.IO/FXTQJ]]
 ]
 
 #block(inset: (x: 1.2em, y: 0.2em))[
-  #text(weight: "bold")[Summary.] Heartbeat classifiers trained on the MIT-BIH Arrhythmia Database often report near-perfect scores, because beats from the same people appear in training and test. This project measures what is left when people are kept apart, under an analysis plan frozen and registered before any test prediction. The same kind of gradient-boosted tree model (GBM, offline) scores a macro-F1 of #num("leaky.gbm_offline.macro_f1") on a random beat split, #num("cv.gbm_offline.macro_f1") in cross-validation grouped by record, and #num("ds2.gbm_offline.macro_f1") on the 22 test records of DS2. The small causal CNN that the project's API serves scores #num("ds2.cnn_causal.macro_f1") on DS2 and #num("incart.cnn_causal.macro_f1") on a second database (INCART). Supraventricular (S) beats remain hard and fusion (F) beats fail for every model. A hundred labelled beats from the patient raise the causal GBM by #num("h3.gbm.gain_k100"), much of it from one record. This is research software, not a medical device, and not for diagnosis.
+  #text(weight: "bold")[Summary.] Heartbeat classifiers trained on the MIT-BIH Arrhythmia Database often report near-perfect scores, because beats from the same people appear in training and test. This project measures what is left when people are kept apart, under an analysis plan frozen and registered before any test prediction. The same kind of gradient-boosted tree model (GBM, offline) scores a macro-F1 of #num("leaky.gbm_offline.macro_f1") on a random beat split, #num("cv.gbm_offline.macro_f1") in cross-validation grouped by record, and #num("ds2.gbm_offline.macro_f1") on the 22 test records of DS2. The small causal CNN that the project's API serves scores #num("ds2.cnn_causal.macro_f1") on DS2 and #num("incart.cnn_causal.macro_f1") on a second database (INCART). Supraventricular (S) beats remain hard and fusion (F) beats fail for every model. A hundred labelled beats from the patient raise the causal GBM by #num("h3.gbm.gain_k100"), much of it from one record. A change aimed at that record's failure was then tested on a third database (SVDB) under its own registration: inconclusive, with a difference of #num("h4.gbm_causal_rr2.diff") in macro-F1 over N, S and V. This is research software, not a medical device, and not for diagnosis.
 ]
 
 = Question
 
-The question registered on OSF was how much of the gap between optimistic and inter-patient scores comes from causal processing (a pipeline that uses no signal later than 0.45 s after a beat) and from patient or hospital shift, and how cheaply part of it can be closed. Three hypotheses were registered: H1, the causal pipeline costs macro-F1; H2, simple features transfer between databases better than a CNN; H3, a few labelled beats from the patient help. The plan fixed the data split, the models, the metric, the intervals and every decision rule before the test sets were used.
+The question registered on OSF was how much of the gap between optimistic and inter-patient scores comes from causal processing (a pipeline that uses no signal later than 0.45 s after a beat) and from patient or hospital shift, and how cheaply part of it can be closed. Three hypotheses were registered: H1, the causal pipeline costs macro-F1; H2, simple features transfer between databases better than a CNN; H3, a few labelled beats from the patient help. The plan fixed the data split, the models, the metric, the intervals and every decision rule before the test sets were used. A fourth hypothesis, H4, came out of the first results and was registered separately before its own test (@stage2).
 
 = Data
 
-*MIT-BIH Arrhythmia Database* (lead MLII, 360 Hz), split as in de Chazal et al. (2004) into DS1 for training and model selection and DS2 for testing, 22 records each; the four paced records are left out. Record 202 in DS2 comes from the same man as record 201 in DS1, so DS2 holds 21 people not in training and one who was; every DS2 result is also reported without 202. *INCART* (lead II, 257 Hz resampled to 360 Hz) gives 75 records from 32 patients at another hospital. Beats are grouped into the AAMI classes N, S, V, F and Q; Q is predicted but never scored.
+*MIT-BIH Arrhythmia Database* (lead MLII, 360 Hz), split as in de Chazal et al. (2004) into DS1 for training and model selection and DS2 for testing, 22 records each; the four paced records are left out. Record 202 in DS2 comes from the same man as record 201 in DS1, so DS2 holds 21 people not in training and one who was; every DS2 result is also reported without 202. *INCART* (lead II, 257 Hz resampled to 360 Hz) gives 75 records from 32 patients at another hospital. Beats are grouped into the AAMI classes N, S, V, F and Q; Q beats are given a label but never scored.
+
+Stage 2 adds two databases. The *MIT-BIH Supraventricular Arrhythmia Database* (SVDB, 78 half-hour records at 128 Hz, signal ECG1) is a test set rich in S beats: #num("counts.SVDB.scored") scored beats, #num("counts.SVDB.S") of them S. The *MIT-BIH Noise Stress Test Database* supplies recorded noise for a study on DS1.
 
 #figure(
   table(
@@ -158,14 +160,61 @@ Split conformal prediction sets, fitted on DS1, cover #num("conformal.ds2.covera
 Alforja and Aban (medRxiv preprint, 2026) report a best DS2 macro-F1 of #num("ext.preprint_macro_f1") (record bootstrap #num("ext.preprint_interval")) for XGBoost under a similar protocol. The closest setup here, the offline GBM, gives #num("ds2.gbm_offline.macro_f1"): the preprint's value lies inside this interval.
 #source("ext.preprint_macro_f1", "ds2.gbm_offline.macro_f1")
 
+= Stage 2: one change, one new test <stage2>
+
+Record 232 suggested a specific fault: when S beats fill a record, they set the record's median interval, and early beats stop looking early against it. Stage 2 built a feature without that fault and tested it on data the project had not used. Everything before the SVDB test used DS1 only, and no DS2 or INCART beat was scored again. Scores in this section are macro-F1 over N, S and V.
+
+== Development on DS1
+
+*B1, a training change for the CNN.* Curves over all 40 epochs were consistent with overfitting the training folds' records, so, by a rule fixed beforehand, the weight decay was raised once. The DS1 cross-validation score did not move (#num("cv.cnn_causal_train2.macro_f1_nsv") against #num("cv.cnn_causal.macro_f1_nsv") for the CNN, causal), but the spread over seeds is narrower.
+
+*B2, a record reference without early beats.* The record's median interval is taken only over intervals that are not early against the last ten beats, with the cut-off fitted on the training folds. On DS1 the GBM, causal, scores #num("cv.gbm_causal_rr2.macro_f1_nsv") with B2 and #num("cv.gbm_causal.macro_f1_nsv") without.
+#source("cv.gbm_causal_rr2.macro_f1_nsv", "cv.cnn_causal_train2.macro_f1_nsv")
+
+*Noise.* The first-stage models were also scored on DS1 with recorded noise added, each beat by models that did not train on its record. Electrode motion hurts most: at 6 dB the served CNN falls from #num("noise.clean.cnn_causal.macro_f1_nsv") to #num("noise.em_6.cnn_causal.macro_f1_nsv") and the GBM, causal, from #num("noise.clean.gbm_causal.macro_f1_nsv") to #num("noise.em_6.gbm_causal.macro_f1_nsv"). The CNN was trained with mild synthetic noise and the GBM was not, so the comparison does not favour one design in general. Beat positions come from the annotations, so missed and extra beats are not counted.
+
+#figure(image("../results/stage2/noise_curve.png", width: 100%), caption: [Macro-F1 over N, S and V on DS1 out-of-fold beats against signal-to-noise ratio, for baseline wander, electrode motion and muscle artifact.])
+#figsource("results/stage2/noise_curve.png", "noise-study")
+
+== H4: the test on SVDB
+
+H4 said that B2 raises the score of the GBM, causal, on SVDB. The plan, the model hashes and the decision rule were frozen, committed and registered before any model was run on SVDB. The test ran once.
+
+#let svdb_rows = (("gbm_causal", [GBM, causal]), ("gbm_causal_rr2", [GBM, causal, B2]), ("cnn_causal", [CNN, causal (served)]))
+#figure(
+  table(
+    columns: 4,
+    align: (left, center, center, center),
+    [Ensemble on SVDB], [Macro-F1 (N, S, V)], [S Se / +P], [V Se / +P],
+    ..svdb_rows.map(r => (r.at(1), num("svdb." + r.at(0) + ".macro_f1_nsv"), num("svdb." + r.at(0) + ".S_se_ppv"), num("svdb." + r.at(0) + ".V_se_ppv"))).flatten(),
+  ),
+  caption: [SVDB, reference beats, with 95 % intervals over the 78 records. Se is sensitivity, +P positive predictive value.],
+)
+#source("svdb.gbm_causal.macro_f1_nsv")
+
+*H4 is #num("h4.gbm_causal_rr2.verdict").* The difference is #num("h4.gbm_causal_rr2.diff"): the interval includes zero. The gain seen on DS1 did not appear. The other comparisons were registered as descriptive; the largest is the CNN, causal, which scores lower with B2 (#num("h4.cnn_causal_rr2.diff")). The served CNN, unchanged, has its lowest macro-F1 of any test set here: it misses most S beats, and about half of the beats it calls V are not V.
+#source("h4.gbm_causal_rr2.diff")
+
+== Why it was inconclusive
+
+This part is exploratory. It reads the saved predictions only, and its plan was committed before the tables were computed.
+
+- *The pattern is rare.* The record reference hides #num("followup.s232_hidden_share") of the S beats in record 232, but only #num("followup.s_hidden_share") in SVDB (#num("followup.s_hidden") beats). B2 reveals #num("followup.s_revealed") of those, and the GBM then labels #num("followup.s_revealed_right") of them S.
+- *Most missed S beats were already visibly early.* About two thirds of the S beats missed by the GBM, causal, are early against both references, and it still gives them another label. Small losses among the other S beats outweigh the gain: #num("followup.s_right_b2") S beats are right with B2 and #num("followup.s_right_v1") without.
+- *The CNN's loss is at least partly retraining.* Many of the beats that changed label had inputs that hardly moved. The saved outputs cannot separate the two causes.
+
+So the explanation of record 232 holds for record 232, but it is not the main reason S beats are missed on SVDB. These are descriptions, not tests; another change would need another new database.
+#source("followup.s_hidden", "followup.s232_hidden_share")
+
 = The served model
 
-The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 members, their RR scalers, the temperature, the softmax and the averaging. A FastAPI service labels each beat of an uploaded ECG: class probabilities, a conformal prediction set, a low-confidence flag and an out-of-range flag. It runs on the user's own machine or in Docker without PyTorch, and continuous integration tests it and builds the image. A test checks the causal claim directly: changing the signal more than 0.45 s after a beat does not change that beat's output. The service is not hosted anywhere.
+The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 members, their RR scalers, the temperature, the softmax and the averaging. A FastAPI service labels each beat of an uploaded ECG: class probabilities, a conformal prediction set, a low-confidence flag and an out-of-range flag. It runs on the user's own machine or in Docker without PyTorch, and continuous integration tests it and builds the image. A test checks the causal claim directly: changing the signal more than 0.45 s after a beat does not change that beat's output. The API is not hosted. The repository also holds a static site that runs the same ONNX file in the reader's browser on three training strips.
 
 = Limits
 
 - *Few people.* 22 DS2 records (21 people not in training) and 32 INCART patients, so the intervals are wide.
 - *One record decides S, one decides F.* Record 232 holds most DS2 S beats and record 213 most DS2 F beats.
+- *One lead not known.* SVDB does not say which body lead ECG1 is, so lead and patients change together in that test.
 - *Causal only for the classifier.* The R-peak detector uses the whole strip, and a label comes out only after the next beat; nothing was run on a live signal.
 - *Development choices.* The CNN stops training after a few epochs on most folds, so it may be under-trained; the stopping rule was fixed before the freeze and kept.
 - *Not a medical device.* Not for diagnosis.
@@ -175,4 +224,4 @@ The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 
 Every table and figure is made by one `python -m ecg <stage>` command from the PhysioNet download, and every number in this report is read from the committed result files named under it. The final evaluation checks the SHA-256 of all 60 frozen model files and the registered plan text before it reads a test signal. The code is under the MIT licence; the data stay under their PhysioNet licence (Open Data Commons Attribution 1.0).
 
 #set text(size: 9pt)
-*References.* de Chazal P, O'Dwyer M, Reilly RB. Automatic classification of heartbeats using ECG morphology and heartbeat interval features. IEEE TBME 51(7):1196–1206, 2004. · Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database. IEEE EMB Magazine 20(3):45–50, 2001. · St Petersburg INCART 12-lead Arrhythmia Database, PhysioNet, doi:10.13026/C2V88N. · Moody G, Mark R. MIT-BIH Arrhythmia Database, PhysioNet, doi:10.13026/C2F305. · Pollard T, Moody BE, Lehman L, et al. PhysioNet as a global platform for biomedical research. Nature Health, 2026, doi:10.1038/s44360-026-00096-z. · Alforja EV, Aban JC. Timing and context features in machine learning classification of inter-patient ECG heartbeats on the MIT-BIH benchmark. medRxiv, 2026.
+*References.* de Chazal P, O'Dwyer M, Reilly RB. Automatic classification of heartbeats using ECG morphology and heartbeat interval features. IEEE TBME 51(7):1196–1206, 2004. · Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database. IEEE EMB Magazine 20(3):45–50, 2001. · St Petersburg INCART 12-lead Arrhythmia Database, PhysioNet, doi:10.13026/C2V88N. · Greenwald SD. Improved detection and classification of arrhythmias in noise-corrupted electrocardiograms using contextual information. PhD thesis, Harvard-MIT Division of Health Sciences and Technology, 1990 (SVDB, PhysioNet, doi:10.13026/C2V30W). · Moody GB, Muldrow WE, Mark RG. A noise stress test for arrhythmia detectors. Computers in Cardiology 11:381–384, 1984 (NSTDB, PhysioNet, doi:10.13026/C2HS3T). · Moody G, Mark R. MIT-BIH Arrhythmia Database, PhysioNet, doi:10.13026/C2F305. · Pollard T, Moody BE, Lehman L, et al. PhysioNet as a global platform for biomedical research. Nature Health, 2026, doi:10.1038/s44360-026-00096-z. · Alforja EV, Aban JC. Timing and context features in machine learning classification of inter-patient ECG heartbeats on the MIT-BIH benchmark. medRxiv, 2026.

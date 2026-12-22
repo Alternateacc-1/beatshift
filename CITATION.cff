@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Mogare
     given-names: Tejas
-version: 1.0.1
-date-released: 2026-12-18
+version: 1.1.0
+date-released: 2026-12-21
 license: MIT
 repository-code: "https://github.com/Alternateacc-1/beatshift"
 doi: 10.5281/zenodo.25113221
@@ -19,6 +19,7 @@ keywords:
   - arrhythmia
   - MIT-BIH
   - INCART
+  - SVDB
   - pre-registration
   - conformal prediction
 references:

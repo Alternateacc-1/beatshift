@@ -1,0 +1,59 @@
+/* What both pages share: the fonts, the colours, the menu bar and the footer. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+/* Only digits: the zero of the reading font has a slash and no plain form. */
+@font-face {
+  font-family: "Digits";
+  unicode-range: U+30-39;
+  src: url("fonts/archivo-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@view-transition { navigation: auto; }
+
+:root {
+  color-scheme: light;
+  --ground: #f5f6f4;
+  --ink: #1f272b;
+  --soft: #566166;
+  --line: #d5dad8;
+  --accent: #2c5cc5;
+  --bright: #7ba3f7;
+  --bad: #c83022;
+  --grey: #e3e8e6;
+  --disc: #e3e8e6;
+  --gap: #f5f6f4;
+  --words: "Digits", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 18px/1.5 var(--words); overflow-x: clip; }
+[hidden] { display: none !important; }
+section, footer { position: relative; isolation: isolate; }
+figure, dl, dd, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+img { display: block; width: 100%; height: auto; }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.022em; line-height: 1.08; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.in { width: min(1200px, 100% - 48px); margin-inline: auto; }
+.big { font-weight: 700; letter-spacing: -0.045em; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.arc { display: block; width: 100%; height: auto; overflow: visible; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 10; padding: 10px 16px; background: var(--accent); color: #fff; }
+.skip:focus { top: 12px; }
+
+.quiet { padding-block: 22px; border-top: 1px solid #46525a; background: var(--ink); color: #b9c2c5; }
+.quiet p { margin: 0; max-width: none; font-size: 15px; }
+.dark :focus-visible, .quiet :focus-visible, #bar :focus-visible, #map :focus-visible { outline-color: var(--bright); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

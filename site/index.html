@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatShift: does a heartbeat classifier still work on someone new?</title>
+<meta name="description" content="A heartbeat classifier built from raw ECG recordings to a tested API, and what its score is worth on people it did not learn from.">
+{{part:share-tags}}
+<meta name="theme-color" content="#1f272b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="story.css">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<!-- The results page, its scripts and its data are fetched ahead, so that it opens at once. -->
+<link rel="prefetch" href="results.html">
+<link rel="prefetch" href="results.css">
+<link rel="prefetch" href="opening.js">
+<link rel="prefetch" href="hall.js">
+<link rel="prefetch" href="data/results.json">
+<script type="speculationrules">{"prerender": [{"where": {"href_matches": "/*results.html*"}, "eagerness": "moderate"}]}</script>
+<script>
+// The moving version needs WebGL and a visitor who has not asked for less motion.
+if (window.WebGL2RenderingContext && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.documentElement.classList.add("moving");
+}
+</script>
+<script type="module" src="main.js"></script>
+</head>
+<body class="story">
+<a class="skip" href="#how">Skip to how it works</a>
+<header id="bar"><div class="in"><b>BeatShift</b><nav aria-label="Main"><a href="index.html" aria-current="page">Story</a><a href="results.html">Results</a><a href="https://github.com/Alternateacc-1/beatshift">Code</a></nav></div></header>
+<main>
+<section id="open">
+  {{still:hero}}
+  <canvas class="gl" aria-hidden="true"></canvas>
+  <div class="in foot">
+    <h1>Does a heartbeat classifier still work on someone new?</h1>
+    <p>BeatShift reads an ECG and names the type of each heartbeat. I built it from raw data to a tested API, then tried it on recordings kept aside until the end.</p>
+    <p class="go"><a class="solid" href="results.html">See the results</a></p>
+    <div class="cap">
+      <p>A real test recording with the model’s saved answers: N&nbsp;normal, V&nbsp;ventricular, ?&nbsp;unsure. It got 2 of these 25 beats wrong, and it had marked both as unsure.</p>
+      <button type="button" id="pause" hidden>Pause the strip</button>
+    </div>
+  </div>
+</section>
+
+<section id="how"><div class="stick">
+  <canvas class="gl" aria-hidden="true"></canvas>
+  <div class="in stage">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li class="step on">{{still:how-1}}<div><h3>Find each beat</h3><p>Filter out slow drift and fast noise, then locate every spike.<small> On this strip the positions come from the database. The API finds them itself.</small></p></div></li>
+      <li class="step">{{still:how-2}}<div><h3>Cut out a small window</h3><p>0.7 seconds around the spike, plus how long it has been since the beats before.</p></div></li>
+      <li class="step">{{still:how-3}}<div><h3>Ask 15 small neural networks</h3><p>Five different mixes of patients, three training runs each. Every blue bar is one network’s vote for “ventricular”.</p></div></li>
+      <li class="step">{{still:how-4}}<div><h3>Average the votes</h3><p>Ventricular gets the most, so that is the answer. When no type is likely enough, the model says it is unsure.</p></div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section id="inside" class="pad detail"><div class="in">
+  <div class="lead2"><h2>Inside one of the 15 networks</h2><p>These pictures show what one trained network computed for two real heartbeats, both from a training recording.</p></div>
+  <h3>First, small filters look for simple shapes</h3>
+  <p>The first layer has 16 filters. Each one slides along the beat and looks at 0.02 seconds at a time. Here are three of them. The darker the blue, the stronger the filter reacts.</p>
+  {{part:filters}}
+  <p class="find"><strong>The third filter treats the two beats very differently.</strong> It reacts four times as strongly to the ventricular one. It learned this from labelled beats.</p>
+  <h3>Then each layer builds on the one before</h3>
+  <p>Follow the ventricular beat from left to right. Every row is one filter. Each layer shortens the signal, until 64 numbers describe the beat.</p>
+  {{part:layers}}
+  <div class="caps"><div><b>The beat</b> <span>0.7 seconds of signal</span></div><div><b>16 filters</b> <span>252 steps in time</span></div><div><b>32 filters</b> <span>126 steps</span></div><div><b>64 filters</b> <span>63 steps</span></div><div><b>64 filters</b> <span>31 steps</span></div><div></div><div><b>The answer</b> <span>with the timing added</span></div></div>
+  <div class="pair2">
+    <div><h3>The timing goes in as well</h3><p>An early beat can look normal, so the shape alone is not enough. The network also gets the gap before the beat, and how it compares with this person’s usual gap.</p>{{part:gap}}</div>
+    <div><h3>How it learned</h3><p>Each network has about 28,500 numbers to adjust. It goes through the training beats up to 40 times, and stops early when it no longer improves on four or five people kept aside.</p><p>In training, the beats are shifted, scaled and given some noise, so that it does not depend on a perfect signal.</p></div>
+  </div>
+</div></section>
+
+<section id="trap"><script>
+// Cards the reader has passed are still folded when they come back (scenes/fold.js).
+if (history.state?.folded?.includes("trap")) document.getElementById("trap").classList.add("folded");
+</script><div class="stick">
+  <canvas class="gl" aria-hidden="true"></canvas>
+  <div class="in stage">
+    <div class="head"><h2 id="trap-title">Keep the patients apart, and the score nearly halves</h2>
+      <button type="button" class="again" aria-describedby="trap-title" disabled><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 4.6A5.75 5.75 0 1 1 2.25 8M3.2 1.2v3.6h3.6"/></svg><svg class="square" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z"/></svg><span>Play again</span></button>
+    </div>
+    <span class="tray" id="tray-train" aria-hidden="true">Used in training</span><span class="tray" id="tray-test" aria-hidden="true">Tested on</span>
+    <div class="pair">
+      <div id="mixed">{{still:cards-1}}<div class="mark"><i>{{part:circle-mixed}}</i><span class="big">{{r:leaky.gbm_offline.macro_f1}}</span></div><small>beats shuffled</small></div>
+      <div id="apart">{{still:cards-2}}<div class="mark"><i>{{part:circle-apart}}</i><span class="big">{{r:cv.gbm_offline.macro_f1}}</span></div><small>people kept apart</small></div>
+      <p>Each card is a heartbeat, and the blue cards are one person. Shuffle the cards, and the model is tested on people it has already learned from.<small>The filled part of a circle is the score, and a full circle is 1. This test used my second model, a set of decision trees. The grey cards only decide when training stops. <a href="results.html#scores">All the scores</a></small></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="answer" class="pad"><div class="in">
+  <div>
+    <h2>On 22 recordings it had never seen, it scores {{r:ds2.cnn_causal.macro_f1}} out of 1</h2>
+    <p>That is the neural network. A perfect score would fill the circle, and each beat type owns a quarter of it.</p>
+    <p>It reads normal and ventricular beats well. It finds only {{h:found.S}}% of the early beats, and none of the fusion beats (a normal and a ventricular beat at once).</p>
+    <p class="soft"><small>The decision trees score {{r:ds2.gbm_offline.macro_f1}}. One of these 22 people also has a recording in the training half. Without him, the network scores {{r:ds2_no202.cnn_causal.macro_f1}}.</small></p>
+  </div>
+  <div id="c-answer">{{part:circle-main}}</div>
+</div></section>
+
+<section id="fooled">
+  <canvas id="minute" role="img" aria-label="One minute of patient 232's ECG. 31 of its 58 heartbeats are red, because the network got them wrong."></canvas>
+  <div class="in top"><h2>This heart fools the network more than half the time</h2><p class="tally"><span class="big">{{n:minute.232.wrong}}</span><span>of {{n:minute.232.n}} beats wrong<br>in this one minute</span></p></div>
+  <noscript>{{still:minute}}</noscript>
+  <a class="on" href="results.html"><span class="in"><strong>Patient 232 is one of five people who hold {{h:mistakes.five_share}}% of all its mistakes.</strong><span class="solid">See where it goes wrong</span></span></a>
+  <a class="rest" href="results.html"><span class="in"><span class="also">These are the other four, one minute each</span><canvas id="four" role="img" aria-label="Four pages of ECG, one per person. The heartbeats the network got wrong are red."></canvas><noscript>{{still:four}}</noscript></span></a>
+</section>
+
+<section id="one"><div class="in grid">
+  <div class="disc">{{still:patient}}<canvas id="disc" role="img" aria-label="Twenty-five minutes of patient 232 as a spiral, one turn a minute, one mark per early beat. Nearly all are missed before, and most are found after."></canvas></div>
+  <div>
+    <h2>100 of this patient’s own beats turned the decision trees around</h2>
+    <p>My second model, the decision trees, missed nearly all of this patient’s early beats. Then it learned from 100 of the patient’s own beats, labelled by experts.</p>
+    <p class="key"><span><i class="missed"></i>missed</span> <span><i class="found"></i>found</span> <span>one mark is one early beat, one turn is a minute</span></p>
+    <div class="ba">
+      <div><p class="big">{{n:p232.found_before}}</p><p>found before</p></div>
+      <div><p class="big" id="found">{{n:p232.found_after}}</p><p>found after</p></div>
+    </div>
+    <p><strong>Out of {{n:p232.early}} early beats.</strong> False alarms on the other {{n:p232.other}} beats went from {{n:p232.false_before}} to {{n:p232.false_after}}.</p>
+    <p>Over all 22 test recordings, the trees’ score rose from {{r:h3.gbm.f1_k0}} to {{r:h3.gbm.f1_k100}}, much of it from this one patient. The network gained only {{r:h3.cnn.gain_k100}}.</p>
+    <p class="soft"><small>Scored after minute 5, with trees that do not look ahead. <a href="results.html#asked">How this was tested</a></small></p>
+  </div>
+</div></section>
+
+<section id="ship" class="pad detail"><div class="in">
+  <h2>Send it an ECG, get an answer beat by beat</h2>
+  <div class="term" tabindex="0" role="group" aria-label="An example request and one beat of its answer">
+<pre>curl -X POST http://127.0.0.1:8000/v1/analyze \
+  -F files=@tests/fixtures/golden_mitdb_201.npy \
+  -F fs=360 -F units=mV</pre>
+<pre>{
+  "time_s": 15.711,
+  "label": "S",
+  "confidence": 0.436,
+  <mark>"low_confidence": true</mark>,
+  "out_of_range": false
+}</pre>
+  </div>
+  <p>One beat of a real answer, from a training recording. The network leans towards S, an early beat, and says it is not sure.</p>
+  <div id="demo" class="needs-script">
+    <button type="button" class="solid" id="demo-open">Run the model here</button>
+    <p>The same model file runs in this page, on three recordings it was trained on. Downloads about 17 MB; nothing is uploaded.</p>
+  </div>
+  <dl class="facts">
+    <div><dt>Pipeline</dt><dd>From public recordings to every table and figure, one command per step.</dd></div>
+    <div><dt>60 frozen models</dt><dd>Four versions, 15 members each, fixed by checksum before the test.</dd></div>
+    <div><dt>One {{n:size.cnn_causal.file}} file</dt><dd>The 15 networks exported to ONNX and checked against PyTorch.</dd></div>
+    <div><dt>API</dt><dd>FastAPI, on your own machine or in Docker. Tested and built on every push to main.</dd></div>
+  </dl>
+</div></section>
+
+<section id="plan" class="pad"><div class="in">
+  <h2>The test plan was fixed before the test</h2>
+  <p>I registered the questions, the rules and the checksums of all 60 model files. Then the main test ran once. The test with 100 labelled beats came second, as another registered run on the same 22 recordings.</p>
+  <p class="go"><a class="solid" href="results.html">See the results</a><span>Registered plans: <a href="https://osf.io/jrh3p">first</a>, <a href="https://osf.io/fxtqj">second</a></span></p>
+</div></section>
+</main>
+{{part:footer}}
+</body>
+</html>

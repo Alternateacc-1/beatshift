@@ -25,6 +25,8 @@ ALLOWED = {
     "h3.py",  # H3 on the saved final-run DS2 outputs (phase 6)
     "h3_breakdown.py",  # per-class table from the saved H3 predictions (added at review)
     "published_numbers.py",  # formats committed result files for the report and site (no model run)
+    "site_charts.py",  # draws published DS2 and INCART numbers; reads no recording
+    "site_scenes.py",  # recording 232's signal and the saved final-run labels (no model run)
     "readme_figures.py",  # README figures from the saved final-run outputs (no model run)
     "stage2/svdb_followup.py",  # RR facts of record 232 from its annotations (no model run)
     "uncertainty.py",  # conformal sets and OOD flags on the saved final-evaluation outputs

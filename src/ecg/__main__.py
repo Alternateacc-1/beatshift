@@ -1290,6 +1290,8 @@ def main(argv: list[str] | None = None) -> None:
         "readme-figures", help="hero, summary and served-model strip figures for the README"
     )
     stages.add_parser("numbers", help="format every published number into report/numbers.json")
+    stages.add_parser("site-data", help="ECG strips for the project site, from saved outputs")
+    stages.add_parser("site", help="build the static project site into .tools/site-build")
     stages.add_parser("b1-curves", help="stage 2: per-epoch CNN curves on DS1 and the B1 rule")
     stages.add_parser("b1-cv", help="stage 2: DS1 CV of the causal CNN with the chosen B1 change")
     stage2_download = stages.add_parser(
@@ -1357,6 +1359,16 @@ def main(argv: list[str] | None = None) -> None:
         config = load_config()
         features = load_features(config)
         run_h3(features, load_windows(config, features, "causal"), args.dry_run, config)
+    elif args.stage == "site":
+        from ecg.site_build import build_site
+
+        build_site()
+    elif args.stage == "site-data":
+        from ecg.site_data import run_site_data
+        from ecg.site_scenes import run_site_scenes
+
+        run_site_data()
+        run_site_scenes()
     elif args.stage == "numbers":
         from ecg.published_numbers import run_published_numbers
 

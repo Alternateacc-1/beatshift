@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatShift: results</title>
+<meta name="description" content="How well BeatShift reads the ECG of people it did not learn from: where it fails, every score, four registered questions, and its limits.">
+{{part:share-tags}}
+<meta name="theme-color" content="#1f272b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="results.css">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="hall.js">
+<link rel="preload" href="data/results.json" as="fetch" crossorigin>
+<script type="speculationrules">{"prerender": [{"where": {"href_matches": "/*index.html*"}, "eagerness": "moderate"}]}</script>
+<script>
+// The opening needs WebGL. Without it, or without scripts, a still picture takes its place.
+if (window.WebGL2RenderingContext) document.documentElement.classList.add("hall");
+</script>
+<script type="application/json" id="opening-row">{{part:opening-row}}</script>
+<script type="module" src="opening.js"></script>
+</head>
+<body class="results">
+<a class="skip" href="#fails">Skip to where it fails</a>
+<main>
+<section id="hall" class="dark"><div id="stage">
+  <canvas id="gl" role="img" aria-label="Twenty-two pages of ECG paper, one per test recording. Later, the heartbeats the network got wrong turn red."></canvas>
+  <canvas id="flat" role="img" aria-label="A strip of ECG paper that turns out to be one row of a full page."></canvas>
+  <header class="top in"><b><a href="index.html">BeatShift</a></b><nav aria-label="Main"><a href="index.html">Story</a><a href="results.html" aria-current="page">Results</a><a href="https://github.com/Alternateacc-1/beatshift">Code</a></nav></header>
+  <div id="note" aria-hidden="true"></div><div id="names" aria-hidden="true"></div>
+  <div class="say on"><div class="in"><h1>How well does it read a stranger’s heart?</h1><div class="first"><div id="tiny">{{part:circle-small}}</div><p>BeatShift reads an ECG and names the type of each heartbeat. It gets {{h:mistakes.right_share}}% right, but always answering “normal” would get {{h:mistakes.always_normal}}%. When all four types count equally, it scores <b>{{r:ds2.cnn_causal.macro_f1}} out of 1</b>. <a href="#scores">Skip to the scores</a></p></div></div></div>
+  <div class="say"><div class="in"><h2>22 people,<br>22 different hearts</h2><p>Each page is one minute of a different person’s ECG. The network learned from other recordings, then had to read these.</p></div></div>
+  <div class="say"><div class="in"><h2>Red is where it got it wrong</h2><p>The same pages, with the network’s mistakes marked. Half of them have none. Over the full half hours, it got {{n:mistakes.all}} of {{n:ds2.n_beats}} heartbeats wrong.</p></div></div>
+  <div class="five in">{{still:five}}{{part:five-people}}</div>
+  <div class="say"><div class="in"><h2>Five people hold {{h:mistakes.five_share}}% of the mistakes</h2><p>A single average would hide this. Each page shows one minute, and the number under it counts the full half hour. *Patient 202 also has a recording in the training half.</p></div></div>
+</div></section>
+
+<nav id="map" aria-label="On this page"><div class="in"><b><a href="index.html">BeatShift</a></b><a class="back" href="index.html">Story</a><ol><li><a href="#fails">Where it fails</a></li><li><a href="#finds">Beat types</a></li><li><a href="#scores">Scores</a></li><li><a href="#asked">Questions</a></li><li><a href="#others">Other studies</a></li><li><a href="#exact">Details</a></li></ol></div></nav>
+
+<section class="sec" id="fails"><div class="in">
+  <div class="lead"><h2>Where it fails most: patient 232</h2><div><p>An early beat usually looks like a normal one. The main clue is the gap before it.</p><p class="k"><span><i></i>early, found</span><span><i class="missed"></i>early, missed</span><span><i class="other"></i>gap before a normal beat</span></p></div></div>
+  <div class="st"><h3>Usually, an early beat stands out</h3><p>This is patient 100. Beats come about {{n:gap.100.N}} apart, then one arrives after {{n:gap.shown.100}}. The network catches it.</p><div class="ecg">{{part:strip-100}}</div></div>
+  <div class="st"><h3>In patient 232, early beats come in steady runs</h3><p>They arrive about every {{n:gap.232.S}}, which looks like an ordinary rhythm. The network misses {{h:early_232.missed_share}}% of them.</p><div class="ecg">{{part:strip-232}}</div></div>
+  <p id="proof">This is the likely reason, not a proven one.</p>
+</div></section>
+
+<section class="sec dark" id="finds"><div class="in">
+  <div class="lead"><h2>What it finds, and what it misses</h2><p>Each black line is one real beat. In the last three, the blue-grey line behind it is a normal beat from the same person.</p></div>
+  {{part:kinds}}
+  <div id="sum"><div><h2>The score is the filled part of a circle</h2><p>Each beat type owns a quarter. A quarter fills up when the network finds that type and raises few false alarms. Early beats lose on both: it finds {{h:found.S}}% of them, and when it says “early” it is right only {{h:right.S}}% of the time.</p><p>A perfect model fills the circle. This one fills {{p:ds2.cnn_causal.macro_f1}}% of it.</p></div><div id="one">{{part:circle-main}}</div></div>
+</div></section>
+
+<section class="sec" id="scores"><div class="in">
+  <div class="lead"><h2>Mix the patients, and the score looks nearly perfect</h2><div><p>The striped circle shows the mistake this project is about: testing on people the model has already trained on. Keep them apart, and the score on rare types drops. The network leads in the main test. The decision trees, my second model, lead in the other three fair tests. In all three test databases, the ranges overlap.</p><p class="k"><span><i class="trees"></i>decision trees</span><span><i></i>neural network</span></p></div></div>
+  {{part:scores-grid}}
+</div></section>
+
+<section class="sec dark" id="asked"><div class="in">
+  <div class="lead"><h2>Four questions, each written down before its test</h2><div><p>Each circle is a score. Orange shows what a change added, and a dashed line shows what it took away.</p><p class="k"><span><i class="trees"></i>decision trees</span><span><i></i>neural network</span><span><i class="gained"></i>gained</span><span><i class="lost"></i>lost</span></p></div></div>
+  {{part:questions}}
+</div></section>
+
+<section class="sec" id="others"><div class="in">
+  <div class="lead"><h2>Beside published work</h2><p>F1 score for each beat type: high means many found and few false alarms. All four studies used the same test recordings but different setups, so small gaps mean little. My trees read the whole recording before answering.</p></div>
+  {{part:published}}
+  <div id="lim"><h2>What this cannot show</h2><p>22 test recordings is a small number, so every score could shift.</p><p>One patient matters a lot. Without patient 232, the trees rise from {{r:ds2.gbm_offline.macro_f1}} to {{r:ds2_no232.gbm_offline.macro_f1}} and the network stays at {{r:ds2_no232.cnn_causal.macro_f1}}.</p><p>One man was recorded twice, once in each half. Without him, the network scores {{r:ds2_no202.cnn_causal.macro_f1}}.</p><p>It has never run on a live signal, and it is not a medical device.</p></div>
+</div></section>
+
+<section class="sec" id="exact"><div class="in">
+  <div class="lead"><h2>The details</h2><p>These are the scores behind the circles above, with their ranges. They all come from the published results file, and the code is public.</p></div>
+  <div id="two">{{part:scores-table}}<div><h3>What the network called each beat</h3><p>Main test. Rows are the true type, columns are the answer. A full square means every beat of that type.</p>{{part:matrix}}</div></div>
+  <div id="team"><div><h3>How the 22 training people were split</h3><p>Each square is a person, and each row is a round. Within a round, nobody is in two groups. Five rounds, run three times, give 15 networks, and their answers are averaged.</p><p>The decision trees went through the same rounds. They see 46 numbers for each beat: 14 measurements I chose, and the beat’s shape as 32 points. <a href="index.html#inside">See inside one network</a></p></div><div>{{part:rounds}}<div class="kk"><span><i></i>trains</span><span><i class="s"></i>decides when to stop</span><span><i class="t"></i>is tested</span></div></div></div>
+  <div id="fine"><p><b>Scores</b> Score means macro-F1 over four beat types. Practice means five-fold cross-validation inside the training half. ± is the spread over three training runs. Ranges are 95%, from resampling whole recordings or patients. On the third database, which has only {{n:counts.SVDB.F}} fusion beats, the planned score leaves them out: {{r3:svdb.gbm_offline.macro_f1_nsv}} for the trees and {{r3:svdb.cnn_causal.macro_f1_nsv}} for the network. Normal includes bundle branch block beats. <b>Opening</b> Each page is a minute whose share of mistakes is close to that person’s half hour.</p><p><b>Models</b> The trees read the whole recording. They still lead in their three tests when they cannot look at later beats. Without patient 232, they lead in the main test too. The network sees at most 0.45 seconds past each beat. It marks unsure beats, but about a quarter of the early beats still get a confident wrong answer. <b>Questions</b> In the 100-beats question, both models were adjusted to each patient. In the rhythm question, the trees use no later beats.</p><p><b>Files</b> All 60 model files were frozen before the main test. The 15 networks ship as one {{n:size.cnn_causal.file}} file and take about 1 ms per beat on a laptop. <b>API</b> It is tested and built in Docker on every push to the main branch. It gives no answer for the first 7 seconds or for the first and last beat. When it finds the beats itself, the network’s main test score is {{r:ds2_detected.cnn_causal.macro_f1}} instead of {{r:ds2.cnn_causal.macro_f1}}.</p></div>
+  <p id="check"><span>Check it yourself:</span><a href="https://github.com/Alternateacc-1/beatshift">Code</a><a href="https://osf.io/jrh3p">Registered plan</a><a href="https://osf.io/fxtqj">Second plan</a><a href="https://github.com/Alternateacc-1/beatshift/blob/main/docs/REPRODUCE.md">Reproduce it</a><a href="https://doi.org/10.5281/zenodo.25113221">Cite</a></p>
+</div></section>
+</main>
+{{part:footer}}
+</body>
+</html>

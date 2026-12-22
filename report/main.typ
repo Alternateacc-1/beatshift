@@ -33,7 +33,8 @@
   #text(size: 16pt, weight: "bold")[BeatShift: what is left of a heartbeat classifier \ when patients are kept apart]
   #v(0.4em)
   Tejas Mogare \
-  #text(size: 9pt)[Code: #link("https://github.com/Alternateacc-1/beatshift")[github.com/Alternateacc-1/beatshift] · Archive: #link("https://doi.org/10.5281/zenodo.25113221")[doi.org/10.5281/zenodo.25113221] \
+  #text(size: 9pt)[Code: #link("https://github.com/Alternateacc-1/beatshift")[github.com/Alternateacc-1/beatshift] · Site: #link("https://alternateacc-1.github.io/beatshift/")[alternateacc-1.github.io/beatshift] \
+  Archive: #link("https://doi.org/10.5281/zenodo.25113221")[doi.org/10.5281/zenodo.25113221] \
   Registered plans: #link("https://doi.org/10.17605/OSF.IO/JRH3P")[doi.org/10.17605/OSF.IO/JRH3P] · Stage 2: #link("https://doi.org/10.17605/OSF.IO/FXTQJ")[doi.org/10.17605/OSF.IO/FXTQJ]]
 ]
 
@@ -208,7 +209,7 @@ So the explanation of record 232 holds for record 232, but it is not the main re
 
 = The served model
 
-The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 members, their RR scalers, the temperature, the softmax and the averaging. A FastAPI service labels each beat of an uploaded ECG: class probabilities, a conformal prediction set, a low-confidence flag and an out-of-range flag. It runs on the user's own machine or in Docker without PyTorch, and continuous integration tests it and builds the image. A test checks the causal claim directly: changing the signal more than 0.45 s after a beat does not change that beat's output. The API is not hosted. The repository also holds a static site that runs the same ONNX file in the reader's browser on three training strips.
+The causal CNN ensemble is exported to one ONNX graph (opset 18) holding the 15 members, their RR scalers, the temperature, the softmax and the averaging. A FastAPI service labels each beat of an uploaded ECG: class probabilities, a conformal prediction set, a low-confidence flag and an out-of-range flag. It runs on the user's own machine or in Docker without PyTorch, and continuous integration tests it and builds the image. A test checks the causal claim directly: changing the signal more than 0.45 s after a beat does not change that beat's output. The API is not hosted. The project site, #link("https://alternateacc-1.github.io/beatshift/")[alternateacc-1.github.io/beatshift], runs the same ONNX file in the reader's browser on three training strips.
 
 = Limits
 

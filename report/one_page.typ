@@ -19,7 +19,8 @@
 #show heading: set block(above: 1.1em, below: 0.55em)
 #show link: set text(fill: accent)
 
-#text(size: 19pt, weight: "bold")[BeatShift] #h(0.5em) #text(size: 10pt)[Tejas Mogare · version 1.1.0 · #link("https://github.com/Alternateacc-1/beatshift")[github.com/Alternateacc-1/beatshift]]
+#text(size: 19pt, weight: "bold")[BeatShift] #h(0.5em) #text(size: 10pt)[Tejas Mogare · version 1.1.0] \
+#text(size: 10pt)[#link("https://github.com/Alternateacc-1/beatshift")[github.com/Alternateacc-1/beatshift] · #link("https://alternateacc-1.github.io/beatshift/")[alternateacc-1.github.io/beatshift]]
 
 #text(size: 11.5pt)[*Heartbeat classifiers look almost perfect when tested on the people they learned from. This project measures what is left when they are not, finds where the models fail, and tests one change on new data.*]
 

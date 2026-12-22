@@ -64,4 +64,6 @@ by identity and pin those files to the commit of the final evaluation. The ONNX 
 checked against `calibrate.ensemble_proba` on the frozen torch members, and two DS1 golden
 snippets check the whole request path against values built without the API code.
 
+The [project site](https://alternateacc-1.github.io/beatshift/) is a set of static pages: `python -m ecg site` builds them from `site/` and `report/numbers.json`, and its demo runs the same `model.onnx` in the browser.
+
 Some code comments mention DECISIONS. That is the private development log, which is not part of this repository; the decisions that matter for the results are in `PREREGISTRATION.md` (including its Deviations) and `RESULTS.md`.

@@ -281,6 +281,107 @@ None of these errors comes from a broken input: the beats are well centred, and 
 
 *The 12 most confident errors of the causal CNN on DS2, at most two per record, each titled with its true and predicted class.*
 
+### Counts added for the site
+
+Counted on 2026-12-22 and 2026-12-23 from the saved predictions of the two registered runs (the final evaluation and H3), for the project site. No model was run on a test set, nothing was scored again, and no number elsewhere in this file changed. These counts were not registered. Source: `results/analysis/site_counts.json`.
+
+The served causal CNN on DS2, true type down and predicted type across (abstentions counted by their top class):
+
+| True type | said N | said S | said V | said F | found | right when said | scored beats |
+|---|---|---|---|---|---|---|---|
+| N | 43,181 | 791 | 93 | 1 | 98 % | 97 % | 44,066 |
+| S | 863 | 730 | 237 | 1 | 40 % | 47 % | 1,831 |
+| V | 127 | 39 | 3,040 | 0 | 95 % | 90 % | 3,206 |
+| F | 378 | 2 | 8 | 0 | 0 % | 0 % | 388 |
+
+| What was counted | Model | Count |
+|---|---|---|
+| True S beats of DS2 marked unsure | CNN, causal | 62 % (1,131 of 1,831) |
+| True S beats of DS2 given a wrong label without being marked unsure | CNN, causal | 26 % (473 of 1,831) |
+| S beats of DS2 missed, and those of record 232 among them | CNN, causal | 1,101 and 945 |
+| F beats of DS2, and those of record 213 among them | | 388 and 362 |
+| Record 232 after minute 5: S beats found before adaptation (k = 0) | GBM, causal | 8 of 1,166 |
+| Record 232 after minute 5: S beats found after adaptation (k = 100) | GBM, causal | 1,046 of 1,166 |
+| Record 232 after minute 5: other beats called S before adaptation | GBM, causal | 0 of 318 |
+| Record 232 after minute 5: other beats called S after adaptation | GBM, causal | 1 of 318 |
+
+How early the S beats of DS2 look after minute 5, by two inputs of the causal GBM (medians). The [table above](#record-232-and-the-s-beats) gives the offline inputs over whole recordings.
+
+| Beats | Number | RR / mean of the last ten (`causal_rr_prev_local`) | RR / running median (`causal_rr_prev_rec`) |
+|---|---|---|---|
+| Record 232 | 1,166 | 0.75 | 1.00 |
+| Other DS2 records | 441 | 0.67 | 0.63 |
+
+The mistakes of the served causal CNN on DS2 by record (2,540 of 49,491 scored beats, so 95 % are right; answering N every time would be right on 89 %), and the minute of each record that the results page draws. It is the minute whose share of mistakes is closest to that of the whole record (`src/ecg/site_pages.py`); only the minute of record 210 is fixed, by the strip the page opens on. Records 232, 222, 213, 202 and 219 hold 89 % of the mistakes. 11 of the 22 minutes have none.
+
+| Record | Mistakes | Scored beats | Minute drawn from | Mistakes in it | Beats in it |
+|---|---|---|---|---|---|
+| 100 | 3 | 2,263 | 138 s | 0 | 75 |
+| 103 | 3 | 2,075 | 1,389 s | 0 | 67 |
+| 105 | 31 | 2,557 | 768 s | 1 | 83 |
+| 111 | 2 | 2,115 | 1,718 s | 0 | 76 |
+| 113 | 9 | 1,787 | 1,049 s | 0 | 59 |
+| 117 | 2 | 1,528 | 1,604 s | 0 | 51 |
+| 121 | 4 | 1,855 | 1,655 s | 0 | 71 |
+| 123 | 3 | 1,511 | 703 s | 0 | 50 |
+| 200 | 54 | 2,589 | 439 s | 2 | 83 |
+| 202 | 242 | 2,129 | 1,526 s | 14 | 122 |
+| 210 | 50 | 2,637 | 1,599.72 s | 2 | 89 |
+| 212 | 0 | 2,737 | 570 s | 0 | 94 |
+| 213 | 456 | 3,237 | 1,562 s | 15 | 106 |
+| 214 | 33 | 2,250 | 258 s | 1 | 70 |
+| 219 | 131 | 2,144 | 1,083 s | 4 | 65 |
+| 221 | 5 | 2,417 | 458 s | 0 | 80 |
+| 222 | 476 | 2,473 | 562 s | 15 | 78 |
+| 228 | 5 | 2,043 | 297 s | 0 | 73 |
+| 231 | 11 | 1,563 | 1,523 s | 0 | 62 |
+| 232 | 946 | 1,773 | 1,432 s | 31 | 58 |
+| 233 | 24 | 3,066 | 1,602 s | 1 | 101 |
+| 234 | 50 | 2,742 | 786 s | 1 | 92 |
+
+| What was counted | Model | Count |
+|---|---|---|
+| S beats of record 232 found | CNN, causal | 31 % (432 of 1,377; 69 % missed) |
+| S beats of the other DS2 records found | CNN, causal | 66 % (298 of 454; 34 % missed) |
+| Median gap before the N beats and the S beats of record 100 | | 0.80 s and 0.60 s |
+| Median gap before the S beats of record 232 | | 0.73 s |
+
+The strips of early beats start at 1,441.273 s of record 100 and 1,346.5 s of record 232. They were picked by eye: in the first an S beat comes after 0.59 s, close to that record's median, and in the second the network finds 3 of 9 S beats, close to its share in the whole record.
+
+One of the 15 networks (`fold0_seed0`, trained on folds 2, 3 and 4, record 119 among them) on two beats of training record 119. The filters are numbers 10, 1 and 4 of its 16 first-layer filters, counted from 0. This is the only model that was run for this section.
+
+| What was read off | V beat | N beat |
+|---|---|---|
+| Strongest reaction of filter 10 | 3.53 | 3.27 |
+| Strongest reaction of filter 1 | 3.44 | 2.84 |
+| Strongest reaction of filter 4 | 2.45 | 0.61 |
+| Gap before the beat, and mean of the last ten gaps | 0.55 s and 0.91 s | |
+| Its answer for N / S / V / F | 0.000 / 0.010 / 0.989 / 0.000 | |
+
+F1 of each beat type behind the scores the site draws as circles. Every beat type owns an equal part of a circle and fills its F1 of it, so the filled part of the whole circle is macro-F1. DS1 rows are means over three seeds. No new scores: `results/development/leaky.csv`, `results/cv/`, `results/final/scores.csv`, `results/analysis/h3_breakdown.csv` and `results/stage2/svdb/scores.csv` already held them.
+
+| Test | Model | N | S | V | F |
+|---|---|---|---|---|---|
+| DS1, beats shuffled | GBM, offline | 0.9970 | 0.9220 | 0.9783 | 0.8955 |
+| DS1, grouped CV | GBM, offline | 0.9754 | 0.2064 | 0.8489 | 0.0000 |
+| DS1, grouped CV | CNN, causal | 0.9647 | 0.1788 | 0.6882 | 0.0000 |
+| DS2 | GBM, offline | 0.9724 | 0.2101 | 0.9553 | 0.0000 |
+| DS2 | GBM, causal | 0.9703 | 0.1915 | 0.9465 | 0.0152 |
+| DS2 | CNN, offline | 0.9722 | 0.4757 | 0.9280 | 0.0000 |
+| DS2 | CNN, causal | 0.9746 | 0.4303 | 0.9235 | 0.0000 |
+| INCART | GBM, offline | 0.9892 | 0.6229 | 0.9173 | 0.2049 |
+| INCART | GBM, causal | 0.9879 | 0.6656 | 0.9175 | 0.1533 |
+| INCART | CNN, offline | 0.9884 | 0.6372 | 0.9128 | 0.0321 |
+| INCART | CNN, causal | 0.9856 | 0.5447 | 0.8810 | 0.0478 |
+| SVDB | GBM, offline | 0.9676 | 0.3499 | 0.8125 | 0.0000 |
+| SVDB | GBM, causal | 0.9631 | 0.3009 | 0.8294 | 0.0000 |
+| SVDB | GBM, causal, B2 | 0.9619 | 0.2936 | 0.8308 | 0.0000 |
+| SVDB | CNN, causal | 0.9540 | 0.2864 | 0.6310 | 0.0000 |
+| DS2 after minute 5, k = 0 | GBM, causal | 0.9612 | 0.2004 | 0.9367 | 0.2238 |
+| DS2 after minute 5, k = 100 | GBM, causal | 0.9825 | 0.7280 | 0.9586 | 0.3971 |
+| DS2 after minute 5, k = 0 | CNN, causal | 0.9728 | 0.5641 | 0.9431 | 0.0000 |
+| DS2 after minute 5, k = 100 | CNN, causal | 0.9774 | 0.6702 | 0.9474 | 0.0000 |
+
 ## Uncertainty and shift (descriptive)
 
 These numbers come from `python -m ecg uncertainty` (MLflow run `e645b9311f8e46d09783966622452b1a`), as registered in the pre-registration ("Uncertainty and distribution shift") and clarified in its Deviations point 13, which was committed and pushed before any of them was computed. The stage reads only the saved outputs of the final run, each checked against its SHA-256 in `results/final/run.json`, and the two DS1-fitted files. Nothing was refitted and no new prediction was made. The same code run on DS1 (`python -m ecg uncertainty --ds1-check`, MLflow run `6f0e1f52df9545b18ad294f2fb998281`) reproduces the frozen DS1 thresholds, bands and tables exactly. Two descriptive additions were made after the first uncertainty results had been seen, during review: the split of missed beats into empty and wrong single-class sets, and the per-class numbers at the registered abstain point. Neither is registered, and neither changes a registered number.

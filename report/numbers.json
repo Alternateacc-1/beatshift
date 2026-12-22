@@ -1,4 +1,34 @@
 {
+ "beats.202": {
+  "text": "2,129",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "beats.213": {
+  "text": "3,237",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "beats.219": {
+  "text": "2,144",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "beats.222": {
+  "text": "2,473",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "beats.232": {
+  "text": "1,773",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "conformal.ds2.coverage": {
   "text": "0.913 [0.846, 0.962]",
   "model": "CNN, causal (served)",
@@ -6,7 +36,7 @@
   "mlflow_run_id": "e645b9311f8e46d09783966622452b1a"
  },
  "conformal.ds2.coverage_S": {
-  "text": "0.124",
+  "text": "0.124 [0.032, 0.546]",
   "model": "CNN, causal (served)",
   "source": "results/uncertainty/conformal.csv",
   "mlflow_run_id": "e645b9311f8e46d09783966622452b1a"
@@ -18,7 +48,7 @@
   "mlflow_run_id": "e645b9311f8e46d09783966622452b1a"
  },
  "conformal.incart.coverage_S": {
-  "text": "0.492",
+  "text": "0.492 [0.091, 0.636]",
   "model": "CNN, causal (served)",
   "source": "results/uncertainty/conformal.csv",
   "mlflow_run_id": "e645b9311f8e46d09783966622452b1a"
@@ -155,11 +185,23 @@
   "source": "results/cv/cv_cnn_causal.csv",
   "mlflow_run_id": "2799968d2e694decbda79416441dae30"
  },
+ "cv.cnn_causal_rr2.macro_f1": {
+  "text": "0.457 ± 0.016",
+  "model": "CNN, causal, B2",
+  "source": "results/cv/stage2/cv_cnn_causal_rr2.csv",
+  "mlflow_run_id": "303d3b579f4d4d62b87db654289c0264"
+ },
  "cv.cnn_causal_rr2.macro_f1_nsv": {
   "text": "0.610 ± 0.021",
   "model": "CNN, causal, B2",
   "source": "results/cv/stage2/cv_cnn_causal_rr2.csv",
   "mlflow_run_id": "303d3b579f4d4d62b87db654289c0264"
+ },
+ "cv.cnn_causal_train2.macro_f1": {
+  "text": "0.458 ± 0.009",
+  "model": "CNN, causal, B1",
+  "source": "results/cv/stage2/cv_cnn_causal_train2.csv",
+  "mlflow_run_id": "8c87900b05fa4509be5e22fd1c26cf1a"
  },
  "cv.cnn_causal_train2.macro_f1_nsv": {
   "text": "0.611 ± 0.012",
@@ -203,6 +245,12 @@
   "source": "results/cv/cv_gbm_causal.csv",
   "mlflow_run_id": "89c1b32ed1104dc096e9aec615e2bca4"
  },
+ "cv.gbm_causal_rr2.macro_f1": {
+  "text": "0.522 ± 0.001",
+  "model": "GBM, causal, B2",
+  "source": "results/cv/stage2/cv_gbm_causal_rr2.csv",
+  "mlflow_run_id": "c5b5a3113b05412b80f6f246f5f179fd"
+ },
  "cv.gbm_causal_rr2.macro_f1_nsv": {
   "text": "0.696 ± 0.001",
   "model": "GBM, causal, B2",
@@ -221,6 +269,12 @@
   "source": "results/cv/cv_gbm_offline.csv",
   "mlflow_run_id": "e3f02a173ee14db49dab10cc70465018"
  },
+ "cv.gbm_offline_rr2.macro_f1": {
+  "text": "0.507 ± 0.008",
+  "model": "GBM, offline, B2",
+  "source": "results/cv/stage2/cv_gbm_offline_rr2.csv",
+  "mlflow_run_id": "3bcf921fd82b4fe98be1f1c2d8317c27"
+ },
  "cv.gbm_offline_rr2.macro_f1_nsv": {
   "text": "0.676 ± 0.010",
   "model": "GBM, offline, B2",
@@ -233,8 +287,20 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
+ "ds2.cnn_causal.S_f1": {
+  "text": "0.430",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "ds2.cnn_causal.S_se_ppv": {
   "text": "0.399 / 0.467",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "ds2.cnn_causal.V_f1": {
+  "text": "0.923",
   "model": "CNN, causal (served)",
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
@@ -263,8 +329,20 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
+ "ds2.cnn_offline.S_f1": {
+  "text": "0.476",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "ds2.cnn_offline.S_se_ppv": {
   "text": "0.449 / 0.506",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "ds2.cnn_offline.V_f1": {
+  "text": "0.928",
   "model": "CNN, offline",
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
@@ -293,8 +371,20 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
+ "ds2.gbm_causal.S_f1": {
+  "text": "0.191",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "ds2.gbm_causal.S_se_ppv": {
   "text": "0.140 / 0.304",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "ds2.gbm_causal.V_f1": {
+  "text": "0.947",
   "model": "GBM, causal",
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
@@ -323,8 +413,20 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
+ "ds2.gbm_offline.S_f1": {
+  "text": "0.210",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "ds2.gbm_offline.S_se_ppv": {
   "text": "0.139 / 0.433",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "ds2.gbm_offline.V_f1": {
+  "text": "0.955",
   "model": "GBM, offline",
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
@@ -545,6 +647,108 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
+ "early.missed": {
+  "text": "1,101",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early.missed_in_232": {
+  "text": "945",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early.sure_and_wrong": {
+  "text": "26 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early.unsure": {
+  "text": "62 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_232.found": {
+  "text": "432",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_232.missed_share": {
+  "text": "69 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_232.n_beats": {
+  "text": "1,377",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_232.share": {
+  "text": "31 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_others.found": {
+  "text": "298",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_others.missed_share": {
+  "text": "34 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_others.n_beats": {
+  "text": "454",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "early_others.share": {
+  "text": "66 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "ext.alforja.S_f1": {
+  "text": "0.199",
+  "model": "XGBoost (Alforja & Aban)",
+  "source": "Alforja & Aban, medRxiv 2026"
+ },
+ "ext.alforja.V_f1": {
+  "text": "0.954",
+  "model": "XGBoost (Alforja & Aban)",
+  "source": "Alforja & Aban, medRxiv 2026"
+ },
+ "ext.dechazal.S_f1": {
+  "text": "0.511",
+  "model": "linear discriminants (de Chazal 2004)",
+  "source": "worked out from the reported recall and precision by Alforja & Aban 2026"
+ },
+ "ext.dechazal.V_f1": {
+  "text": "0.797",
+  "model": "linear discriminants (de Chazal 2004)",
+  "source": "worked out from the reported recall and precision by Alforja & Aban 2026"
+ },
+ "ext.mondejar.S_f1": {
+  "text": "0.607",
+  "model": "SVMs (Mondéjar-Guerra 2019)",
+  "source": "worked out from the reported recall and precision by Alforja & Aban 2026"
+ },
+ "ext.mondejar.V_f1": {
+  "text": "0.943",
+  "model": "SVMs (Mondéjar-Guerra 2019)",
+  "source": "worked out from the reported recall and precision by Alforja & Aban 2026"
+ },
  "ext.preprint_interval": {
   "text": "0.49–0.67",
   "model": "XGBoost (Alforja & Aban)",
@@ -554,6 +758,40 @@
   "text": "0.58",
   "model": "XGBoost (Alforja & Aban)",
   "source": "Alforja & Aban, medRxiv 2026, Table 4"
+ },
+ "ext.saenz.S_f1": {
+  "text": "0.731",
+  "model": "random forest (Saenz-Cogollo 2020)",
+  "source": "Saenz-Cogollo & Agelli 2020"
+ },
+ "ext.saenz.V_f1": {
+  "text": "0.909",
+  "model": "random forest (Saenz-Cogollo 2020)",
+  "source": "Saenz-Cogollo & Agelli 2020"
+ },
+ "f208.n_beats": {
+  "text": "371",
+  "model": null,
+  "source": "docs/RESULTS.md",
+  "mlflow_run_id": null
+ },
+ "f213.n_beats": {
+  "text": "362",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "f_ds1.n_beats": {
+  "text": "413",
+  "model": null,
+  "source": "results/dataset/edge_drops.csv",
+  "mlflow_run_id": null
+ },
+ "f_ds2.n_beats": {
+  "text": "388",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
  "followup.s232_hidden_share": {
   "text": "85 %",
@@ -596,6 +834,54 @@
   "model": null,
   "source": "results/stage2/svdb_followup/s_groups.csv",
   "mlflow_run_id": "4374fead150345a2830706e5682aa81d"
+ },
+ "found.F": {
+  "text": "0 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "found.N": {
+  "text": "98 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "found.S": {
+  "text": "40 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "found.V": {
+  "text": "95 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "gap.100.N": {
+  "text": "0.80 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "gap.100.S": {
+  "text": "0.60 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "gap.232.S": {
+  "text": "0.73 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "gap.shown.100": {
+  "text": "0.59 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
  },
  "h1.cnn.S_f1_diff": {
   "text": "−0.045 [−0.083, 0.057]",
@@ -897,11 +1183,245 @@
   "source": "results/final/scores.csv",
   "mlflow_run_id": null
  },
+ "inside.answer.F": {
+  "text": "0.000",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.answer.N": {
+  "text": "0.000",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.answer.S": {
+  "text": "0.010",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.answer.V": {
+  "text": "0.989",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.gap": {
+  "text": "0.55 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.last_ten": {
+  "text": "0.91 s",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_normal.1": {
+  "text": "3.27",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_normal.2": {
+  "text": "2.84",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_normal.3": {
+  "text": "0.61",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_ventricular.1": {
+  "text": "3.53",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_ventricular.2": {
+  "text": "3.44",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "inside.peak_ventricular.3": {
+  "text": "2.45",
+  "model": "one member of CNN, causal (served): fold0_seed0",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
  "leaky.gbm_offline.macro_f1": {
   "text": "0.948 ± 0.014",
   "model": "GBM, offline",
   "source": "results/development/leaky.csv",
   "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
+ },
+ "matrix.F.F": {
+  "text": "0",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.F.N": {
+  "text": "378",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.F.S": {
+  "text": "2",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.F.V": {
+  "text": "8",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.N.F": {
+  "text": "1",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.N.N": {
+  "text": "43,181",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.N.S": {
+  "text": "791",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.N.V": {
+  "text": "93",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.S.F": {
+  "text": "1",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.S.N": {
+  "text": "863",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.S.S": {
+  "text": "730",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.S.V": {
+  "text": "237",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.V.F": {
+  "text": "0",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.V.N": {
+  "text": "127",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.V.S": {
+  "text": "39",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "matrix.V.V": {
+  "text": "3,040",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "minute.232.n": {
+  "text": "58",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "minute.232.wrong": {
+  "text": "31",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.202": {
+  "text": "242",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.213": {
+  "text": "456",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.219": {
+  "text": "131",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.222": {
+  "text": "476",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.232": {
+  "text": "946",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.all": {
+  "text": "2,540",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.always_normal": {
+  "text": "89 %",
+  "model": "always \"normal\"",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.five_share": {
+  "text": "89 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "mistakes.right_share": {
+  "text": "95 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
  },
  "noise.bw_0.cnn_causal.macro_f1_nsv": {
   "text": "0.559 ± 0.025",
@@ -1287,6 +1807,66 @@
   "source": "results/stage2/noise_scores.csv",
   "mlflow_run_id": "4c21700208e8499ea9bc534a752da3c2"
  },
+ "p232.early": {
+  "text": "1,166",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "p232.false_after": {
+  "text": "1",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "p232.false_before": {
+  "text": "0",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "p232.found_after": {
+  "text": "1,046",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "p232.found_before": {
+  "text": "8",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "p232.other": {
+  "text": "318",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "d8b356e8a0aa4718b75fb66e3c083734"
+ },
+ "right.F": {
+  "text": "0 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "right.N": {
+  "text": "97 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "right.S": {
+  "text": "47 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "right.V": {
+  "text": "90 %",
+  "model": "CNN, causal (served)",
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
  "s232.cnn_offline_calls_s": {
   "text": "39.7 %",
   "model": "CNN, offline",
@@ -1311,11 +1891,53 @@
   "source": "results/analysis/s_rr_ds2.csv",
   "mlflow_run_id": "7f3b29fa52524fd98efdeacc51176a76"
  },
+ "s232_late.last_ten": {
+  "text": "0.75",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "s232_late.n_beats": {
+  "text": "1,166",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "s232_late.so_far": {
+  "text": "1.00",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
  "s_ds2.n_beats": {
   "text": "1,831",
   "model": null,
   "source": "results/analysis/s_rr_ds2.csv",
   "mlflow_run_id": "7f3b29fa52524fd98efdeacc51176a76"
+ },
+ "s_others_late.last_ten": {
+  "text": "0.67",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "s_others_late.n_beats": {
+  "text": "441",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "s_others_late.so_far": {
+  "text": "0.63",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": null
+ },
+ "size.cnn_causal.file": {
+  "text": "1.8 MB",
+  "model": "CNN, causal (served)",
+  "source": "results/development/benchmark.csv",
+  "mlflow_run_id": "1f163c0ba82c4604b7b473c80d63f8b6"
  },
  "svdb.cnn_causal.S_se_ppv": {
   "text": "0.186 / 0.624",
@@ -1389,6 +2011,18 @@
   "source": "results/stage2/svdb/scores.csv",
   "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
  },
+ "svdb.gbm_offline.macro_f1": {
+  "text": "0.533 [0.493, 0.574]",
+  "model": "GBM, offline",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "svdb.gbm_offline.macro_f1_nsv": {
+  "text": "0.710 [0.657, 0.764]",
+  "model": "GBM, offline",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
  "svdb_detected.cnn_causal.S_se_ppv": {
   "text": "0.190 / 0.605",
   "model": "CNN, causal (served)",
@@ -1458,6 +2092,486 @@
  "svdb_detected.gbm_causal_rr2.macro_f1_nsv": {
   "text": "0.659 [0.612, 0.711]",
   "model": "GBM, causal, B2",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "true.F": {
+  "text": "388",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "true.N": {
+  "text": "44,066",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "true.S": {
+  "text": "1,831",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "true.V": {
+  "text": "3,206",
+  "model": null,
+  "source": "results/analysis/site_counts.json",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.cv.cnn_causal.F": {
+  "text": "0.0000",
+  "model": "CNN, causal (served)",
+  "source": "results/cv/cv_cnn_causal.csv",
+  "mlflow_run_id": "2799968d2e694decbda79416441dae30"
+ },
+ "types.cv.cnn_causal.N": {
+  "text": "0.9647",
+  "model": "CNN, causal (served)",
+  "source": "results/cv/cv_cnn_causal.csv",
+  "mlflow_run_id": "2799968d2e694decbda79416441dae30"
+ },
+ "types.cv.cnn_causal.S": {
+  "text": "0.1788",
+  "model": "CNN, causal (served)",
+  "source": "results/cv/cv_cnn_causal.csv",
+  "mlflow_run_id": "2799968d2e694decbda79416441dae30"
+ },
+ "types.cv.cnn_causal.V": {
+  "text": "0.6882",
+  "model": "CNN, causal (served)",
+  "source": "results/cv/cv_cnn_causal.csv",
+  "mlflow_run_id": "2799968d2e694decbda79416441dae30"
+ },
+ "types.cv.gbm_offline.F": {
+  "text": "0.0000",
+  "model": "GBM, offline",
+  "source": "results/cv/cv_gbm_offline.csv",
+  "mlflow_run_id": "e3f02a173ee14db49dab10cc70465018"
+ },
+ "types.cv.gbm_offline.N": {
+  "text": "0.9754",
+  "model": "GBM, offline",
+  "source": "results/cv/cv_gbm_offline.csv",
+  "mlflow_run_id": "e3f02a173ee14db49dab10cc70465018"
+ },
+ "types.cv.gbm_offline.S": {
+  "text": "0.2064",
+  "model": "GBM, offline",
+  "source": "results/cv/cv_gbm_offline.csv",
+  "mlflow_run_id": "e3f02a173ee14db49dab10cc70465018"
+ },
+ "types.cv.gbm_offline.V": {
+  "text": "0.8489",
+  "model": "GBM, offline",
+  "source": "results/cv/cv_gbm_offline.csv",
+  "mlflow_run_id": "e3f02a173ee14db49dab10cc70465018"
+ },
+ "types.ds2.cnn_causal.F": {
+  "text": "0.0000",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_causal.N": {
+  "text": "0.9746",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_causal.S": {
+  "text": "0.4303",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_causal.V": {
+  "text": "0.9235",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_offline.F": {
+  "text": "0.0000",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_offline.N": {
+  "text": "0.9722",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_offline.S": {
+  "text": "0.4757",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.cnn_offline.V": {
+  "text": "0.9280",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_causal.F": {
+  "text": "0.0152",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_causal.N": {
+  "text": "0.9703",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_causal.S": {
+  "text": "0.1915",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_causal.V": {
+  "text": "0.9465",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_offline.F": {
+  "text": "0.0000",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_offline.N": {
+  "text": "0.9724",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_offline.S": {
+  "text": "0.2101",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.ds2.gbm_offline.V": {
+  "text": "0.9553",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.h3_k0.cnn_causal.F": {
+  "text": "0.0000",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.cnn_causal.N": {
+  "text": "0.9728",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.cnn_causal.S": {
+  "text": "0.5641",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.cnn_causal.V": {
+  "text": "0.9431",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.gbm_causal.F": {
+  "text": "0.2238",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.gbm_causal.N": {
+  "text": "0.9612",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.gbm_causal.S": {
+  "text": "0.2004",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k0.gbm_causal.V": {
+  "text": "0.9367",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.cnn_causal.F": {
+  "text": "0.0000",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.cnn_causal.N": {
+  "text": "0.9774",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.cnn_causal.S": {
+  "text": "0.6702",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.cnn_causal.V": {
+  "text": "0.9474",
+  "model": "CNN, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.gbm_causal.F": {
+  "text": "0.3971",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.gbm_causal.N": {
+  "text": "0.9825",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.gbm_causal.S": {
+  "text": "0.7280",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.h3_k100.gbm_causal.V": {
+  "text": "0.9586",
+  "model": "GBM, causal, adapted",
+  "source": "results/analysis/h3_breakdown.csv",
+  "mlflow_run_id": "a2ad826ec64f4d478b841253194f4528"
+ },
+ "types.incart.cnn_causal.F": {
+  "text": "0.0478",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_causal.N": {
+  "text": "0.9856",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_causal.S": {
+  "text": "0.5447",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_causal.V": {
+  "text": "0.8810",
+  "model": "CNN, causal (served)",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_offline.F": {
+  "text": "0.0321",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_offline.N": {
+  "text": "0.9884",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_offline.S": {
+  "text": "0.6372",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.cnn_offline.V": {
+  "text": "0.9128",
+  "model": "CNN, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_causal.F": {
+  "text": "0.1533",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_causal.N": {
+  "text": "0.9879",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_causal.S": {
+  "text": "0.6656",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_causal.V": {
+  "text": "0.9175",
+  "model": "GBM, causal",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_offline.F": {
+  "text": "0.2049",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_offline.N": {
+  "text": "0.9892",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_offline.S": {
+  "text": "0.6229",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.incart.gbm_offline.V": {
+  "text": "0.9173",
+  "model": "GBM, offline",
+  "source": "results/final/scores.csv",
+  "mlflow_run_id": "dd86afc98d3948dd8ed9a01483ec23ed"
+ },
+ "types.leaky.gbm_offline.F": {
+  "text": "0.8955",
+  "model": "GBM, offline",
+  "source": "results/development/leaky.csv",
+  "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
+ },
+ "types.leaky.gbm_offline.N": {
+  "text": "0.9970",
+  "model": "GBM, offline",
+  "source": "results/development/leaky.csv",
+  "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
+ },
+ "types.leaky.gbm_offline.S": {
+  "text": "0.9220",
+  "model": "GBM, offline",
+  "source": "results/development/leaky.csv",
+  "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
+ },
+ "types.leaky.gbm_offline.V": {
+  "text": "0.9783",
+  "model": "GBM, offline",
+  "source": "results/development/leaky.csv",
+  "mlflow_run_id": "d71429255b704813856b1f0580e5d0b2"
+ },
+ "types.svdb.cnn_causal.F": {
+  "text": "0.0000",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.cnn_causal.N": {
+  "text": "0.9540",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.cnn_causal.S": {
+  "text": "0.2864",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.cnn_causal.V": {
+  "text": "0.6310",
+  "model": "CNN, causal (served)",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal.F": {
+  "text": "0.0000",
+  "model": "GBM, causal",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal.N": {
+  "text": "0.9631",
+  "model": "GBM, causal",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal.S": {
+  "text": "0.3009",
+  "model": "GBM, causal",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal.V": {
+  "text": "0.8294",
+  "model": "GBM, causal",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal_rr2.F": {
+  "text": "0.0000",
+  "model": "GBM, causal, B2",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal_rr2.N": {
+  "text": "0.9619",
+  "model": "GBM, causal, B2",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal_rr2.S": {
+  "text": "0.2936",
+  "model": "GBM, causal, B2",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_causal_rr2.V": {
+  "text": "0.8308",
+  "model": "GBM, causal, B2",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_offline.F": {
+  "text": "0.0000",
+  "model": "GBM, offline",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_offline.N": {
+  "text": "0.9676",
+  "model": "GBM, offline",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_offline.S": {
+  "text": "0.3499",
+  "model": "GBM, offline",
+  "source": "results/stage2/svdb/scores.csv",
+  "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
+ },
+ "types.svdb.gbm_offline.V": {
+  "text": "0.8125",
+  "model": "GBM, offline",
   "source": "results/stage2/svdb/scores.csv",
   "mlflow_run_id": "f93e9e704e084e0da810eed384d61876"
  }

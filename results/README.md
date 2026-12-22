@@ -24,7 +24,7 @@ These seven stay here because the pre-registration names them, or because frozen
 | `cv/` | DS1 5-fold grouped cross-validation, one file per model and pipeline (pooled, and `_folds` per fold) | no |
 | `development/` | the deliberately wrong random split, the RR ablation, DS1 calibration, the out-of-range check on 100-beat runs, and the size and speed benchmark | no |
 | `final/` | the one final evaluation on DS2 and INCART: scores, H1, H2, per record, leave-one-record-out, detected peaks, Q beats, reliability | yes, run once |
-| `analysis/` | error analysis from the saved final-run outputs, and the H3 per-class breakdown (added at review) | yes, saved outputs |
+| `analysis/` | error analysis from the saved final-run outputs, the H3 per-class breakdown (added at review), and the counts added for the site | yes, saved outputs |
 | `uncertainty/` | conformal coverage, abstaining and out-of-range flags on the saved final-run outputs, plus the DS1 reproduction check | yes, saved outputs |
 | `h3/` | patient adaptation (H3): scores, verdicts, per record, the real k per record | yes, run once |
 

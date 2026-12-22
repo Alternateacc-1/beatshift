@@ -7,9 +7,12 @@ docs/MODEL_CARD.md or README.md.
 
 import json
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from ecg.config import REPO_ROOT
+from ecg.metrics import macro_f1
 from ecg.published_numbers import EXTERNAL, NUMBERS_PATH, collect
 
 NUMBERS = json.loads(NUMBERS_PATH.read_text(encoding="utf-8"))
@@ -19,12 +22,28 @@ WRITE_UP = "\n".join(
 )
 COUNT_PREFIXES = (
     "counts.",
+    "f_ds1.",
+    "f208.",
     "ds2.n_beats",
     "incart.n_beats",
     "s232.n_beats",
     "s232.share",
     "s_ds2.n_beats",
     "followup.",
+    "f213.",
+    "f_ds2.",
+    "p232.early",
+    "p232.other",
+    "s232_late.",
+    "s_others_late.",
+    "beats.",
+    "true.",
+    "minute.232.n",
+    "gap.",
+    "early_232.n_beats",
+    "early_others.n_beats",
+    "inside.gap",
+    "inside.last_ten",
 )
 
 
@@ -71,6 +90,7 @@ def test_test_set_scores_sit_in_their_row_and_model_column(key):
 
 # Rows of the two SVDB score tables (reference beats, then detected beats).
 SVDB_ROWS = {
+    "gbm_offline": "GBM, offline (v1)",
     "gbm_causal": "GBM, causal (v1)",
     "gbm_causal_rr2": "GBM, causal, B2",
     "cnn_causal": "CNN, causal (v1, served)",
@@ -86,6 +106,100 @@ def test_svdb_scores_sit_in_their_row_and_column(key):
     assert len(rows) == 2
     row = rows[["svdb", "svdb_detected"].index(test_set)]
     assert row[SVDB_COLUMNS[metric]] == NUMBERS[key]["text"]
+
+
+def test_the_offline_trees_on_svdb_match_the_scores_file_to_its_four_places():
+    scores = pd.read_csv(REPO_ROOT / "results" / "stage2" / "svdb" / "scores.csv")
+    row = scores[(scores["ensemble"] == "gbm_offline") & (scores["set"] == "reference")].iloc[0]
+    for metric in ("macro_f1", "macro_f1_nsv"):
+        value = float(NUMBERS[f"svdb.gbm_offline.{metric}"]["text"].split(" ")[0])
+        assert abs(value - row[metric]) <= 0.00055
+
+
+SITE_COUNTS = json.loads(
+    (REPO_ROOT / "results" / "analysis" / "site_counts.json").read_text(encoding="utf-8")
+)
+
+
+def test_the_counts_added_for_the_site_stand_in_their_own_rows():
+    for true in ("N", "S", "V", "F"):
+        keys = [f"matrix.{true}.{said}" for said in "NSVF"] + [f"found.{true}", f"right.{true}"]
+        keys.append(f"true.{true}")
+        assert [NUMBERS[key]["text"] for key in keys] in table_cells(true)
+    late = "Record 232 after minute 5: "
+    for row, count in {
+        "S beats found before adaptation (k = 0)": "found_before",
+        "S beats found after adaptation (k = 100)": "found_after",
+        "other beats called S before adaptation": "false_before",
+        "other beats called S after adaptation": "false_after",
+    }.items():
+        of = "early" if "found" in count else "other"
+        shown = f"{NUMBERS[f'p232.{count}']['text']} of {NUMBERS[f'p232.{of}']['text']}"
+        assert table_cells(late + row) == [["GBM, causal", shown]]
+    for row, key in {"Record 232": "s232_late", "Other DS2 records": "s_others_late"}.items():
+        shown = [NUMBERS[f"{key}.{part}"]["text"] for part in ("n_beats", "last_ten", "so_far")]
+        assert shown in table_cells(row)
+
+
+def test_the_counts_added_for_the_site_agree_with_the_registered_scores():
+    served = SITE_COUNTS["served_network_on_the_test_half"]
+    matrix = np.array(served["matrix"])
+    scores = pd.read_csv(REPO_ROOT / "results" / "final" / "scores.csv")
+    row = scores[(scores["set"] == "ds2") & (scores["model"] == "cnn")]
+    row = row[row["pipeline"] == "causal"].iloc[0]
+    assert round(macro_f1(matrix), 4) == round(row["macro_f1"], 4)
+    for k, cls in enumerate("NSVF"):
+        assert round(matrix[k, k] / matrix[k].sum(), 4) == round(row[f"{cls}_se"], 4)
+    early = served["early"]
+    assert early["n"] == matrix[1].sum() and early["missed"] == early["n"] - matrix[1, 1]
+    # The abstain analysis counted the same unsure beats.
+    write_up = (REPO_ROOT / "docs" / "RESULTS.md").read_text(encoding="utf-8")
+    assert f"of the {early['unsure']:,} true S beats the causal CNN abstains on" in write_up
+
+
+def test_the_mistakes_per_record_add_up_to_the_confusion_matrix():
+    served = SITE_COUNTS["served_network_on_the_test_half"]
+    matrix, mistakes = np.array(served["matrix"]), served["mistakes"]
+    assert sum(m["n"] for m in mistakes.values()) == matrix.sum()
+    assert sum(m["wrong"] for m in mistakes.values()) == matrix.sum() - np.trace(matrix)
+    for record, minute in SITE_COUNTS["minutes_shown"].items():
+        whole = mistakes[record]
+        row = [f"{whole['wrong']:,}", f"{whole['n']:,}", f"{minute['start_s']:,} s"]
+        assert [*row, str(minute["wrong"]), str(minute["n"])] in table_cells(record)
+    five = sorted((m["wrong"] for m in mistakes.values()), reverse=True)[:5]
+    share = f"{100 * sum(five) / (matrix.sum() - np.trace(matrix)):.0f} %"
+    assert NUMBERS["mistakes.five_share"]["text"] == share
+    assert sum(m["wrong"] == 0 for m in SITE_COUNTS["minutes_shown"].values()) == 11
+
+
+# Tests and models of the table with the F1 of every beat type.
+TYPE_TESTS = {
+    "leaky": "DS1, beats shuffled",
+    "cv": "DS1, grouped CV",
+    "ds2": "DS2",
+    "incart": "INCART",
+    "svdb": "SVDB",
+    "h3_k0": "DS2 after minute 5, k = 0",
+    "h3_k100": "DS2 after minute 5, k = 100",
+}
+TYPE_SETS = sorted({key.rsplit(".", 1)[0] for key in NUMBERS if key.startswith("types.")})
+
+
+def printed_score(test: str, ensemble: str) -> str:
+    """The published macro-F1 that belongs to a set of four F1 values."""
+    if test.startswith("h3_"):
+        return NUMBERS[f"h3.{ensemble.split('_')[0]}.f1_{test[3:]}"]["text"]
+    return NUMBERS[f"{test}.{ensemble}.macro_f1"]["text"]
+
+
+@pytest.mark.parametrize("name", TYPE_SETS)
+def test_the_f1_of_the_beat_types_stand_in_their_row_and_average_to_the_score(name):
+    _, test, ensemble = name.split(".")
+    texts = [NUMBERS[f"{name}.{cls}"]["text"] for cls in "NSVF"]
+    model = NUMBERS[f"{name}.N"]["model"].split(" (served)")[0].removesuffix(", adapted")
+    assert [model, *texts] in table_cells(TYPE_TESTS[test])
+    score = float(printed_score(test, ensemble).split(" ")[0])
+    assert np.mean([float(text) for text in texts]) == pytest.approx(score, abs=0.00056)
 
 
 @pytest.mark.parametrize("key", sorted(NUMBERS))

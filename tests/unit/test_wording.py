@@ -1,9 +1,10 @@
 """Tracked text avoids claims the project cannot back.
 
-Banned: "unseen patients" (record 202 is the same man as training record 201), "evaluated
-once" (DS2 was used again by H3), "real time" (never run on a live signal), "deployed" (nothing
-is hosted) and any mention of diagnosis other than saying the model is not for it. Frozen
-modules and the frozen pre-registration cannot be edited, so they are left out.
+Banned: "unseen patients" and "patients it has never seen" (record 202 is the same man as
+training record 201), "evaluated once" (DS2 was used again by H3), "real time" (never run on a
+live signal), "deployed" (only the static project site is meant to be online) and any mention of
+diagnosis other than saying the model is not for it. Frozen modules and the frozen
+pre-registration cannot be edited, so they are left out.
 """
 
 import re
@@ -19,6 +20,7 @@ TEXT_SUFFIXES = {
 EXEMPT = [*FROZEN_MODULES, "docs/PREREGISTRATION.md", "tests/unit/test_wording.py"]
 BANNED = [
     re.compile(r"unseen patients?", re.IGNORECASE),
+    re.compile(r"patients? (?:it|they|the models?) (?:has|have|had) never seen", re.IGNORECASE),
     re.compile(r"evaluated once", re.IGNORECASE),
     re.compile(r"real[- ]time", re.IGNORECASE),
     re.compile(r"\bdeployed\b", re.IGNORECASE),
@@ -62,6 +64,7 @@ def test_tracked_text_has_no_banned_wording():
 
 def test_the_check_catches_and_allows_the_right_phrases():
     assert wording_problems("Tested on unseen patients.") == ["unseen patients"]
+    assert wording_problems("On patients it has never seen.") == ["patients it has never seen"]
     assert wording_problems("Runs in real-time.") == ["real-time"]
     assert wording_problems("The API is deployed.") == ["deployed"]
     assert wording_problems("Helps diagnose arrhythmia.") == ["diagnos"]

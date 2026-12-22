@@ -236,6 +236,8 @@ The RR features show why (`results/analysis/s_rr_ds2.csv`):
 
 The preprint suggested that local-median RR normalisation may fail in such a record. It proposed two remedies: normalising per subject, or leaving ectopic intervals out of the median. Here the local ratio still marks 232's S beats as early, and the record-level ratio does not. That points to the second remedy, because a median that includes the S intervals is what hides them.
 
+*Update (2026-12-21): the second remedy was built (B2) and tested on a new database, SVDB, under its own registration. The result was inconclusive: [H4](#h4-does-the-b2-reference-help-the-causal-gbm). The pattern seen in 232 turned out to be rare there ([follow-up](#why-h4-was-inconclusive-exploratory)).*
+
 The ECG strip below shows the 10 s of record 232 with the most S beats. It is a regular run of S beats, each called N by the offline GBM. Without an earlier normal rhythm to compare against, the run looks like a normal rhythm.
 
 ![The 10 s of record 232 with the most S beats: upper letters are the annotated class, lower letters the offline GBM's prediction, x marks an error](../reports/figures/strip_232.png)

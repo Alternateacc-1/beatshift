@@ -34,7 +34,7 @@ The four v1 pipelines: GBM offline, GBM causal, CNN offline and CNN causal (the 
 ## Outputs
 - `results/stage2/noise_scores.csv`: one row per model, noise type and level, with mean and SD of each measure and the MLflow run ID.
 - `results/stage2/noise_curve.png`: main measure against SNR, one panel per noise type, one line per model.
-- The site's noise dial: the served CNN run in the browser on the three DS1 strips at each level of one noise type, with the curve from `noise_scores.csv` beside it. The strips' noisy windows are built by the same Python code.
+- The noisy inputs of three DS1 strips, kept under `data/processed/noise/`. An earlier version of the site used them.
 
 ## Command
 `python -m ecg noise-study` (DS1 only; writes the outputs above; refuses to run if `results/stage2/noise_scores.csv` exists).

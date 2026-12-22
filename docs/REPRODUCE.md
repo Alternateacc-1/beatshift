@@ -58,6 +58,39 @@ uv run python -m ecg readme-figures
 
 The 45 CNN trainings take about 8 minutes on an RTX 3050 laptop GPU, and `h3` about 3 hours. Fold models are saved under `models/cv/` (not committed). Runs are logged to a local MLflow store; open it with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
+## Stage 2
+
+Run after the stages above, in this order. `b1-cv` and `b2-cv` train on DS1 only.
+
+```powershell
+uv run python -m ecg download-stage2 nstdb
+uv run python -m ecg b1-curves
+uv run python -m ecg b1-cv
+uv run python -m ecg b2-cv --model gbm --pipeline causal
+uv run python -m ecg b2-cv --model gbm --pipeline offline
+uv run python -m ecg b2-cv --model cnn --pipeline causal
+uv run python -m ecg b2-cv --model cnn --pipeline causal --b1
+uv run python -m ecg noise-study
+uv run python -m ecg download-stage2 svdb
+uv run python -m ecg svdb-labels
+uv run python -m ecg stage2-freeze
+uv run python -m ecg svdb-eval --dry-run     # DS1 records only
+uv run python -m ecg svdb-eval               # run once
+uv run python -m ecg svdb-followup
+```
+
+## Report, one-page summary and site
+
+```powershell
+uv run python -m ecg numbers                 # report/numbers.json
+typst compile --root . report/main.typ beatshift_report.pdf
+typst compile --root . report/one_page.typ beatshift_one_page.pdf
+uv run python -m ecg site-data
+uv run python -m ecg site                    # needs Node.js; writes .tools/site-build
+```
+
+The PDFs need [Typst](https://typst.app/) 0.15.1 and are attached to the release, not committed. `numbers` reads the local MLflow store for the rows with a mean ± SD, and `site-data` reads the saved predictions, so both need a full run first. Their outputs are committed, so the PDFs and the site can be built from a fresh clone.
+
 ## Which command makes which result
 
 **Run once.** `final-eval` and `h3` evaluate the test sets and refuse to start if `results/final/` or `results/h3/` already holds a run. `final-eval --force` allows one rerun after a bug fix, with both runs reported; it has not been used. Their `--dry-run` options run the same code on DS1 records only. Files marked *pinned* are named in the pre-registration and stay at the top of `results/`. `final-eval` and `uncertainty` refuse to run if the SHA-256 of `conformal_thresholds.json` or `ood_bands.json` differs from the registered value, and `final-eval` also checks the temperatures and the SHA-256 of all 60 frozen model files. Rerunning `build-beats`, `calibrate`, `power-check`, `conformal` or `ood` overwrites their pinned files without asking; `git diff results/` shows whether anything changed.
@@ -83,6 +116,18 @@ The 45 CNN trainings take about 8 minutes on an RTX 3050 laptop GPU, and `h3` ab
 | `results/h3/*` | `h3` | **run once** |
 | `results/analysis/h3_breakdown.csv` | `h3-breakdown` | from the saved H3 predictions |
 | `reports/figures/h3_f1_vs_k.png` | `h3-figure` | |
+| `results/stage2/b1_curves_*.csv`, `b1_choice.json` | `b1-curves` | DS1 only |
+| `results/cv/stage2/*` | `b1-cv`, `b2-cv` | DS1 only |
+| `results/stage2/b2_cutoffs.csv` | `b2-cv` | DS1 only |
+| `results/stage2/noise_scores.csv`, `noise_curve.png` | `noise-study` | DS1 with added noise |
+| `results/stage2/svdb_label_counts.csv` | `svdb-labels` | labels only |
+| `results/stage2/frozen_v2.json`, `ds1_paired.csv` | `stage2-freeze` | pinned in the Stage 2 plan |
+| `results/stage2/svdb_dryrun/*` | `svdb-eval --dry-run` | DS1 only |
+| `results/stage2/svdb/*` | `svdb-eval` | **run once** |
+| `results/stage2/svdb_followup/*` | `svdb-followup` | from the saved SVDB predictions (exploratory) |
+| `report/numbers.json` | `numbers` | from the files above and MLflow |
+| `site/data/*.json`, `site/drawn/*.json`, `results/analysis/site_counts.json` | `site-data` | from the recordings and the saved predictions; only the demo strips (DS1) are run through the served model |
+| `site/stills/*.webp` | `node site/draw-stills.mjs` | pictures of the 3D scenes, taken from a served build with Playwright |
 | figures `banner`, `hero`, `summary`, `strip_served_typical`, `strip_served_232`, `strip_typical_simple`, `strip_232_simple` | `readme-figures` | from committed results and the saved final-run outputs |
 
 `build-beats` needs both databases because it also counts the INCART labels. `final-report`, `uncertainty`, `h3-breakdown` and `readme-figures` read saved outputs only and never run a model on the test sets.

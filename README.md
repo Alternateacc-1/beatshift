@@ -121,6 +121,8 @@ The code is under the [MIT licence](LICENSE). The data is not included; it is do
 - Moody G, Mark R. MIT-BIH Arrhythmia Database (version 1.0.0). PhysioNet (2005). https://doi.org/10.13026/C2F305
 - Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database. IEEE Engineering in Medicine and Biology Magazine 20(3):45–50 (2001).
 - St Petersburg INCART 12-lead Arrhythmia Database (version 1.0.0). PhysioNet. https://doi.org/10.13026/C2V88N
+- Greenwald SD. Improved detection and classification of arrhythmias in noise-corrupted electrocardiograms using contextual information. PhD thesis, Harvard-MIT Division of Health Sciences and Technology (1990). Data: MIT-BIH Supraventricular Arrhythmia Database (version 1.0.0). https://doi.org/10.13026/C2V30W
+- Moody GB, Muldrow WE, Mark RG. A noise stress test for arrhythmia detectors. Computers in Cardiology 11:381–384 (1984). Data: MIT-BIH Noise Stress Test Database (version 1.0.0). https://doi.org/10.13026/C2HS3T
 - Pollard T, Moody BE, Lehman L, et al. PhysioNet as a global platform for biomedical research. Nature Health (2026). https://doi.org/10.1038/s44360-026-00096-z
 
 To cite this project, use [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button).

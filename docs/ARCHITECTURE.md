@@ -1,8 +1,8 @@
 # Architecture
 
 From the PhysioNet download to the API. Boxes are modules in `src/ecg/`, `python -m ecg`
-stages, or files; the dashed parts run once each, `final-eval` and then `h3`, after the
-pre-registration was frozen.
+stages, or files; the dashed parts run once each: `final-eval` and then `h3` after the
+pre-registration was frozen, and `svdb-eval` after the Stage 2 plan was frozen.
 
 ```mermaid
 flowchart TD
@@ -35,6 +35,16 @@ flowchart TD
         FE -.-> RES["results/final/, results/uncertainty/"]
         FE -.-> H3["h3.py<br/>first k labelled beats per DS2 patient:<br/>GBM retrained, CNN heads fine-tuned"]
         H3 -.-> RESH3["results/h3/"]
+    end
+
+    subgraph Stage2["Stage 2 (stage2/): after the main evaluation"]
+        FEAT --> V2["b1.py, b2.py<br/>v2 models on DS1: weight decay (B1),<br/>RR reference without premature beats (B2)"]
+        NSTDB["NSTDB noise records"] --> NOISE["noise.py<br/>v1 models on DS1 with added noise"]
+        V2 --> FREEZE2["freeze.py<br/>temperatures, cut-offs, SHA-256<br/>in the Stage 2 plan"]
+        FREEZE2 -.-> SVDBE["svdb_eval.py<br/>v1 and v2 models, once, on SVDB (ECG1)"]
+        FROZEN -.-> SVDBE
+        SVDBE -.-> RESS["results/stage2/svdb/"]
+        RESS --> FOLLOW["svdb_followup.py<br/>why H4 was inconclusive (exploratory)"]
     end
 
     subgraph Serve["Serving"]

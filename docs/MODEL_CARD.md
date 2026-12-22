@@ -14,14 +14,14 @@ Research demo. Not a medical device. Not for diagnosis.
 
 ## Intended use
 
-- Showing, on public research data, how a heartbeat classifier behaves on patients it has never seen, and how much of its confidence can be trusted.
+- Showing, on public research data, how a heartbeat classifier behaves on recordings kept out of its training, and how much of its confidence can be trusted.
 - Teaching and research on inter-patient evaluation, calibration and conformal prediction.
 
 ## Not intended for
 
 - Any diagnosis, triage, monitoring or alarm on real people.
 - Paced rhythms (the four paced MIT-BIH records were excluded from training and testing).
-- Leads other than MLII (MIT-BIH) or II (INCART); other leads were never validated.
+- Leads other than MLII (MIT-BIH) or II (INCART). The one test on another lead is SVDB's `ECG1`, whose body lead PhysioNet does not state. Scores there were low ([below](#on-a-third-database-svdb)), and that test cannot tell how much is the lead and how much the patients.
 - Inputs not in millivolts. `.npy` and `.csv` uploads must say `units="mV"`; WFDB uploads must have mV in the header.
 - Q beats, or deciding whether a strip is an ECG at all.
 
@@ -38,6 +38,11 @@ Research demo. Not a medical device. Not for diagnosis.
 
 Known quirks: records 201 (DS1) and 202 (DS2) come from the same man, so DS2 is also reported without 202. DS2 record 100 was also run through the API twice by mistake, with no score computed ([Deviations](PREREGISTRATION.md#deviations)). Record 114 has its leads swapped, so leads are always picked by name. INCART beat labels were corrected by hand, but its beat positions were placed by an algorithm, so R peaks are snapped to the local maximum. Counts: `results/dataset/class_counts.csv`.
 
+Two more PhysioNet databases were used in Stage 2, after this model was frozen. Neither trained it. Both are under the Open Data Commons Attribution 1.0 licence.
+
+- **MIT-BIH Supraventricular Arrhythmia Database 1.0.0 (`svdb`):** 78 half-hour records, 128 Hz resampled to 360 Hz, signal `ECG1`. Beats N / S / V / F / Q: 162,340 / 12,198 / 9,943 / 23 / 79. One registered test ([plan](PREREGISTRATION_STAGE2.md)).
+- **MIT-BIH Noise Stress Test Database 1.0.0 (`nstdb`):** its three noise records, added to DS1 signals in the noise study.
+
 ## Performance
 
 From the one final evaluation (MLflow run `dd86afc98d3948dd8ed9a01483ec23ed`, `results/final/scores.csv`). Intervals are 95 % bootstrap intervals over records (DS2) or patients (INCART). "DS2, XQRS beats" scores each reference beat through the XQRS detection matched to it within 150 ms; the 162 reference beats with no kept detection count as missed. It is the row closest to what the API does. The others use the reference beat positions.
@@ -50,6 +55,21 @@ From the one final evaluation (MLflow run `dd86afc98d3948dd8ed9a01483ec23ed`, `r
 | INCART | 175,161 | 0.615 [0.494, 0.684] | 0.804 [0.645, 0.891] | 0.712 / 0.441 | 0.875 / 0.887 | 0.032 |
 
 Calibration error (ECE, 15 bins): 0.065 on DS2, 0.078 on INCART.
+
+### On a third database (SVDB)
+
+SVDB was chosen because it is rich in S beats. This model was scored there in the registered Stage 2 test, unchanged (MLflow run `f93e9e704e084e0da810eed384d61876`, `results/stage2/svdb/scores.csv`; intervals over the 78 records).
+
+| Set | Beats | Macro-F1 (N, S, V, F) | Macro-F1 (N, S, V) | S Se / +P | V Se / +P | F Se |
+|---|---|---|---|---|---|---|
+| SVDB | 183,710 | 0.468 [0.423, 0.514] | 0.624 [0.564, 0.685] | 0.186 / 0.624 | 0.892 / 0.488 | 0.000 |
+| SVDB, XQRS beats | 183,710 | 0.457 [0.412, 0.504] | 0.610 [0.550, 0.671] | 0.190 / 0.605 | 0.794 / 0.465 | 0.000 |
+
+These are its lowest macro-F1 scores on any test set. It misses about four in five S beats, and about half of the beats it calls V are not V. None of the three CNNs retrained in Stage 2 scored higher there, and the served model did not change ([RESULTS](RESULTS.md#stage-2-the-svdb-test-h4)). Prediction sets and the out-of-range flag were not evaluated on SVDB.
+
+### With added noise
+
+In the noise study, real recorded noise was added to the DS1 records and each beat was scored by fold models that did not train on its record (`results/stage2/noise_scores.csv`). The causal CNN's N, S, V macro-F1 (mean ± SD over 3 seeds) falls from 0.611 ± 0.029 on the clean signal to 0.528 ± 0.013 with electrode-motion noise at 6 dB and 0.485 ± 0.018 at 0 dB; muscle noise at 0 dB gives 0.451 ± 0.028. The out-of-range flag marks 68.5 % of beats at 6 dB of electrode motion. Beat positions came from the annotations, so beats missed or invented by the detector are not counted. The CNN was trained with Gaussian noise at 20–30 dB and baseline wander, so part of its robustness to mild noise was taught.
 
 ## Prediction sets and `low_confidence`
 
@@ -80,11 +100,11 @@ DS2 and INCART rates were measured on reference beat positions (`results/uncerta
 
 ## Known failure modes
 
-- **S beats in rhythms where early beats are common.** DS2 record 232 holds 75 % of DS2's S beats; they are early relative to the recent beats but not to the record's typical interval. S sensitivity on DS2 is 0.40.
+- **S beats in rhythms where early beats are common.** DS2 record 232 holds 75 % of DS2's S beats; they are early relative to the recent beats but not to the record's typical interval. S sensitivity on DS2 is 0.40 and on SVDB 0.19. A follow-up on SVDB found that most S beats missed by the GBM (causal) were visibly early, so timing alone does not explain the misses ([RESULTS](RESULTS.md#why-h4-was-inconclusive-exploratory)).
 - **F beats** are almost never recognised (F-F1 about 0 on DS2): F beats come mostly from one patient in each database (208 in DS1, 213 in DS2).
 - **Noise.** XQRS finds "beats" in pure noise (5,085 in 30 minutes of Gaussian noise, `results/development/benchmark.csv`), and the model labels them. On 5 minutes of such noise every beat is out of range and the warning fires (a test checks this), but short or partly noisy strips can pass unwarned.
-- **Detection errors.** Missed or extra XQRS detections change the RR features of the neighbouring beats; on DS2, V sensitivity drops from 0.948 (reference beats) to 0.901 (XQRS beats).
-- **Possibly under-trained.** On DS1 the CNN stopped early on most folds (best epoch 1–5).
+- **Detection errors.** Missed or extra XQRS detections change the RR features of the neighbouring beats; on DS2, V sensitivity drops from 0.948 (reference beats) to 0.901 (XQRS beats), and on SVDB from 0.892 to 0.794.
+- **Possibly under-trained.** On DS1 the CNN stopped early on most folds (best epoch 1–5). Training longer did not help in Stage 2: a version with stronger weight decay scored the same on DS1 (0.611 ± 0.012 against 0.611 ± 0.029, N, S, V).
 - **Different amplitude or lead.** Inputs not in mV, or from another lead, change the waveform the model sees.
 
 ## Patient adaptation (research only)

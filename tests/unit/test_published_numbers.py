@@ -24,6 +24,7 @@ COUNT_PREFIXES = (
     "s232.n_beats",
     "s232.share",
     "s_ds2.n_beats",
+    "followup.",
 )
 
 
@@ -66,6 +67,25 @@ def test_test_set_scores_sit_in_their_row_and_model_column(key):
     column = COLUMNS.index(model)
     rows = table_cells(ROW_LABELS[test_set])
     assert any(len(r) > column and r[column] == NUMBERS[key]["text"] for r in rows)
+
+
+# Rows of the two SVDB score tables (reference beats, then detected beats).
+SVDB_ROWS = {
+    "gbm_causal": "GBM, causal (v1)",
+    "gbm_causal_rr2": "GBM, causal, B2",
+    "cnn_causal": "CNN, causal (v1, served)",
+}
+SVDB_COLUMNS = {"macro_f1_nsv": 0, "macro_f1": 1, "S_se_ppv": 3, "V_se_ppv": 4}
+SVDB_KEYS = [key for key in NUMBERS if key.split(".")[0] in ("svdb", "svdb_detected")]
+
+
+@pytest.mark.parametrize("key", sorted(SVDB_KEYS))
+def test_svdb_scores_sit_in_their_row_and_column(key):
+    test_set, ensemble, metric = key.split(".")
+    rows = [r for r in table_cells(SVDB_ROWS[ensemble]) if len(r) == 6]
+    assert len(rows) == 2
+    row = rows[["svdb", "svdb_detected"].index(test_set)]
+    assert row[SVDB_COLUMNS[metric]] == NUMBERS[key]["text"]
 
 
 @pytest.mark.parametrize("key", sorted(NUMBERS))

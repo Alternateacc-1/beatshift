@@ -27,6 +27,16 @@ MODELS = {
     ("cnn", "offline"): "CNN, offline",
     ("cnn", "causal"): "CNN, causal (served)",
 }
+# The nine ensembles of the SVDB test, named as in docs/RESULTS.md (Stage 2).
+STAGE2_MODELS = {
+    **{f"{model}_{pipeline}": name for (model, pipeline), name in MODELS.items()},
+    "gbm_offline_rr2": "GBM, offline, B2",
+    "gbm_causal_rr2": "GBM, causal, B2",
+    "cnn_causal_rr2": "CNN, causal, B2",
+    "cnn_causal_train2": "CNN, causal, B1",
+    "cnn_causal_train2_rr2": "CNN, causal, B1 and B2",
+}
+SVDB_ENSEMBLES = ["gbm_causal", "gbm_causal_rr2", "cnn_causal"]
 TEST_SETS = ("ds2", "ds2_no202", "ds2_no232", "ds2_no213", "ds2_detected", "incart")
 
 # Published by others; quoted, never computed here.
@@ -238,6 +248,86 @@ def noise_numbers() -> dict:
     return out
 
 
+def stage2_development_numbers() -> dict:
+    """B1 and B2 (Stage 2): DS1 cross-validation, mean ± SD over seeds."""
+    out = {}
+    for ensemble in ("cnn_causal_train2", "cnn_causal_rr2", "gbm_causal_rr2", "gbm_offline_rr2"):
+        path = RESULTS_DIR / "cv" / "stage2" / f"cv_{ensemble}.csv"
+        m, run = seed_summary(path)
+        text = f"{m['macro_f1_nsv_mean']:.3f} ± {m['macro_f1_nsv_sd']:.3f}"
+        name = STAGE2_MODELS[ensemble]
+        out[f"cv.{ensemble}.macro_f1_nsv"] = entry(text, name, _relative(path), run)
+    return out
+
+
+def svdb_numbers() -> dict:
+    """The registered SVDB test (H4): the two H4 models, the served CNN and all differences.
+
+    scores.csv holds four decimals, so a value ending in 5 could round the wrong way here. The
+    tables in docs/RESULTS.md were rounded from the unrounded scores, and a test compares every
+    number below with its cell there.
+    """
+    out = {}
+    path = RESULTS_DIR / "stage2" / "svdb" / "scores.csv"
+    scores = read_csv(path)
+    source, run = _relative(path), scores["mlflow_run_id"].iloc[0]
+    names = {"reference": "svdb", "detected": "svdb_detected"}
+    for _, row in scores[scores["ensemble"].isin(SVDB_ENSEMBLES)].iterrows():
+        key = f"{names[row['set']]}.{row['ensemble']}"
+        name = STAGE2_MODELS[row["ensemble"]]
+        for metric in ("macro_f1", "macro_f1_nsv"):
+            text = interval(row[metric], row[f"{metric}_ci_low"], row[f"{metric}_ci_high"])
+            out[f"{key}.{metric}"] = entry(text, name, source, run)
+        for cls in ("S", "V"):
+            text = f"{row[f'{cls}_se']:.3f} / {row[f'{cls}_ppv']:.3f}"
+            out[f"{key}.{cls}_se_ppv"] = entry(text, name, source, run)
+    first = scores[scores["set"] == "reference"].iloc[0]
+    out["counts.SVDB.scored"] = entry(grouped(first["n_beats"]), None, source, run)
+    for cls in ("N", "S", "V", "F"):
+        out[f"counts.SVDB.{cls}"] = entry(grouped(first[f"{cls}_support"]), None, source, run)
+
+    path = RESULTS_DIR / "stage2" / "svdb" / "h4.csv"
+    for _, row in read_csv(path).iterrows():
+        name = f"{STAGE2_MODELS[row['new']]} minus v1"
+        text = interval(row["delta_macro_f1_nsv"], row["ci_low"], row["ci_high"])
+        out[f"h4.{row['new']}.diff"] = entry(text, name, _relative(path), run)
+        out[f"h4.{row['new']}.verdict"] = entry(row["decision"], name, _relative(path), run)
+    return out
+
+
+def followup_numbers() -> dict:
+    """Why H4 was inconclusive (exploratory): S beats by what the record reference shows."""
+    folder = RESULTS_DIR / "stage2" / "svdb_followup"
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))["mlflow_run_id"]
+    path = folder / "s_groups.csv"
+    groups = read_csv(path)
+    groups = groups[groups["old"] == "gbm_causal"].set_index("group")
+    hidden = groups[groups.index.str.startswith("hidden")]
+    visible = groups.loc["premature, visible in v1"]
+    revealed = groups.loc["hidden, revealed by B2"]
+    n_s = groups["n_s"].sum()
+    counts = {
+        "s_hidden": hidden["n_s"].sum(),
+        "s_revealed": revealed["n_s"],
+        "s_revealed_right": revealed["new_right"],
+        "s_right_v1": groups["old_right"].sum(),
+        "s_right_b2": groups["new_right"].sum(),
+    }
+    source = _relative(path)
+    out = {f"followup.{k}": entry(grouped(v), None, source, run) for k, v in counts.items()}
+    share = f"{100 * counts['s_hidden'] / n_s:.1f} %"
+    out["followup.s_hidden_share"] = entry(share, None, source, run)
+    missed = n_s - groups["old_right"].sum()
+    if round(3 * (visible["n_s"] - visible["old_right"]) / missed) != 2:
+        raise RuntimeError("the write-up's 'two thirds of the missed S beats' no longer holds")
+
+    path = folder / "per_record.csv"
+    rec232 = read_csv(path).set_index("set").loc["DS2 record 232"]
+    share = f"{100 * rec232['n_s_hidden'] / rec232['n_s']:.0f} %"
+    out["followup.s232_hidden_share"] = entry(share, None, _relative(path), run)
+    return out
+
+
 def collect() -> dict:
     """Every published number, keyed by name, in a stable order."""
     numbers = {
@@ -247,6 +337,9 @@ def collect() -> dict:
         **hypothesis_numbers(),
         **analysis_numbers(),
         **noise_numbers(),
+        **stage2_development_numbers(),
+        **svdb_numbers(),
+        **followup_numbers(),
         **EXTERNAL,
     }
     return dict(sorted(numbers.items()))

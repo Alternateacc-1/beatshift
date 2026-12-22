@@ -374,7 +374,7 @@ BANNER_ACCENT = "#3a8bea"  # ACCENT, a little lighter so it holds up on the dark
 
 
 def banner_figure(rows: list[dict], ecg: np.ndarray, tagline: str, footnote: str, path) -> None:
-    """The README banner and social preview: title, an ECG line, and one bar per score.
+    """The banner: title, an ECG line, and one bar per score.
 
     Each row has label, note, value (0 to 1) and accent (True for the fair scores). The
     figure is 1280 x 640 px at dpi 100, with a solid background for light and dark mode.

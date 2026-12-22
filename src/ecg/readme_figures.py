@@ -1,14 +1,13 @@
-"""The README figures, from committed results and the saved final-run outputs.
+"""The README and summary figures, from committed results and the saved final-run outputs.
 
-banner.png (also the repository's social preview) shows the three headline scores over
-twelve seconds of a DS1 record. hero.png shows the leakage gap, summary.png the DS2 scores
-and the H3 gains. Two strips show ten seconds of a DS2 record as the served model (the causal
-CNN) saw it in the final run: a typical record (per-record macro-F1 at the median) and record
-232, which holds most of DS2's S beats. Each strip is the 10 s with the most S beats, and each
-also gets a plain version (strip_typical_simple.png, strip_232_simple.png). No model is run:
-labels and prediction sets come from the saved logits with the frozen temperature and q, and
-the out-of-range flags from the saved beat signals with the frozen DS1 bands, exactly as in
-the uncertainty stage.
+banner.png shows the three headline scores over twelve seconds of a DS1 record. hero.png shows
+the leakage gap, summary.png the DS2 scores and the H3 gains. Two strips show ten seconds of a
+DS2 record as the served model (the causal CNN) saw it in the final run: a typical record
+(per-record macro-F1 at the median) and record 232, which holds most of DS2's S beats. Each
+strip is the 10 s with the most S beats, and each also gets a plain version
+(strip_typical_simple.png, strip_232_simple.png). No model is run: labels and prediction sets
+come from the saved logits with the frozen temperature and q, and the out-of-range flags from
+the saved beat signals with the frozen DS1 bands, exactly as in the uncertainty stage.
 """
 
 import json

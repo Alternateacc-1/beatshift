@@ -1,4 +1,12 @@
-![BeatShift. Macro-F1 of the same type of model: 0.95 when the same people are in training and test, 0.51 when people are kept apart, 0.53 on 22 separate test recordings scored after the analysis plan was frozen](reports/figures/banner.png)
+# BeatShift, by Tejas Mogare
+
+**Does a heartbeat classifier still work on someone new?**
+
+[Live site](https://alternateacc-1.github.io/beatshift/) · [Results](https://alternateacc-1.github.io/beatshift/results.html) · [Report (PDF)](https://github.com/Alternateacc-1/beatshift/releases/download/v1.1.0/beatshift_report.pdf) · [Reproduce](docs/REPRODUCE.md)
+
+![Cards with heartbeats on them. Shuffled, one person's blue cards lie in both the training pile and the test pile, and the score is 0.95. Dealt again so that every person is on one side only, the score is 0.51](reports/figures/cards.gif)
+
+*Decision trees on the training half; each card is a heartbeat, and the blue cards are one person. The 0.95 comes from a flawed split that tests on people the model has already learned from. It shows the mistake; it is not a result.*
 
 [![ci](https://github.com/Alternateacc-1/beatshift/actions/workflows/ci.yml/badge.svg)](https://github.com/Alternateacc-1/beatshift/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
@@ -11,14 +19,25 @@ Each beat is labelled normal (N), supraventricular (S), ventricular (V) or fusio
 
 ## What I found
 
-- **Sharing people inflates the score.** The same type of model scores 0.95 when beats are split at random, and 0.51 when no person is in both training and test. With a random split it probably learns the person, not the beat type.
-- **The test set agrees: 0.53** (95 % interval 0.48 to 0.63). These 22 recordings were scored after the analysis plan was frozen and registered. 21 are from people not in training; record 202 is the same man as training record 201. Without it, the score is still 0.53.
-- **Hard beats stay hard.** The neural network behind the API scores 0.58, but misses 60 % of S beats. F beats fail for every model.
-- **100 labelled beats from the patient help the tree model: 0.58 to 0.77.** Much of the gain comes from one recording: without record 232 it is 0.07, not 0.19. The API's neural network gains only 0.03.
+- **Sharing people inflates the score.** The same type of model, gradient-boosted decision trees, scores 0.95 when beats are split at random, and 0.51 when no person is in both training and test. With a random split it probably learns the person, not the beat type.
+- **The test set agrees: the trees score 0.53** (95 % interval 0.48 to 0.63). These 22 recordings were scored after the analysis plan was frozen and registered. 21 are from people not in training; record 202 is the same man as training record 201. Without it, the score is still 0.53.
+- **Hard beats stay hard.** The neural network behind the API scores 0.58 on the same test set, but misses 60 % of S (early) beats. F beats fail for every model.
+- **100 labelled beats from the patient help the trees: 0.58 to 0.77.** This 0.58 is where the causal trees start, scored after minute 5; it is not the network's score above. Much of the gain comes from one recording: without record 232 (patient 232 on the site) it is 0.07, not 0.19. The network gains only 0.03.
+- **A second registered test was inconclusive.** I changed how the trees judge an early beat, because of record 232, and tested that on a new database. The score, there over N, S and V, moved by −0.002 (95 % interval −0.009 to 0.005). [More on this test](docs/RESULTS.md#stage-2-the-svdb-test-h4).
 
 **This is a research project, not a medical device.**
 
-Two 10 s strips from the test set, labelled by the API's model. They come from the saved outputs of the main evaluation; no new prediction was made. A red box marks a wrong label, with the true class below it. "?" marks a beat the model is unsure about.
+## What I built
+
+- **A reproducible pipeline.** From the PhysioNet download to every table and figure, each made by one `python -m ecg <stage>` command.
+- **Two models, two versions each.** Gradient-boosted trees and a small 1D CNN. The causal version uses no signal later than 0.45 s after a beat.
+- **A registered plan.** The analysis plan was frozen and registered on OSF before any test prediction. The evaluation checks the hashes of all 60 frozen model files first.
+- **An API.** FastAPI and ONNX. It labels each beat of an uploaded ECG and flags the ones it is unsure about. It runs on your own machine or in Docker, and CI tests it and builds the image on every push to main.
+- **A website.** [The site](https://alternateacc-1.github.io/beatshift/) tells the story in pictures and runs the API's model in your browser, on three recordings it was trained on.
+
+## Two strips from the test set
+
+Ten seconds each, labelled by the API's model. They come from the saved outputs of the main evaluation; no new prediction was made. A red box marks a wrong label, with the true class below it. "?" marks a beat the model is unsure about.
 
 **A typical recording.** Record 210 is the test record whose score under this model is closest to the median of the 22 (210 and 233 tie; the lower number is taken). The strip is its 10 s with the most S beats. 14 of the 15 beats are labelled correctly.
 
@@ -27,13 +46,6 @@ Two 10 s strips from the test set, labelled by the API's model. They come from t
 **Where it fails.** Record 232 holds 75 % of the test set's S beats. In its 10 s with the most S beats, the model calls 13 of the 14 S beats normal.
 
 ![Ten seconds of test record 232: the model calls 13 of the 14 S beats normal, and is unsure about 4 beats](reports/figures/strip_232_simple.png)
-
-## What I built
-
-- **A reproducible pipeline.** From the PhysioNet download to every table and figure, each made by one `python -m ecg <stage>` command.
-- **Two models, two versions each.** Gradient-boosted trees and a small 1D CNN. The causal version uses no signal later than 0.45 s after a beat.
-- **A registered plan.** The analysis plan was frozen and registered on OSF before any test prediction. The evaluation checks the hashes of all 60 frozen model files first.
-- **An API.** FastAPI and ONNX. It labels each beat of an uploaded ECG and flags the ones it is unsure about. It runs on your own machine or in Docker, and CI tests it and builds the image on every push to main.
 
 ## Try it
 

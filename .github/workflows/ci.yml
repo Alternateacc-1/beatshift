@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,8 +28,31 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      # Built before the tests, so that the tests that need its npm packages run here too.
+      - name: Build the project site
+        run: uv run python -m ecg site
       - name: Tests (no PhysioNet data in CI; DS2 and INCART are never run here)
         run: uv run pytest -q -m "not data"
+      - name: Keep the tested site for publishing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .tools/site-build
+
+  site:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish on GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v5
 
   docker:
     needs: test

@@ -27,6 +27,7 @@ These seven stay here because the pre-registration names them, or because frozen
 | `analysis/` | error analysis from the saved final-run outputs, the H3 per-class breakdown (added at review), and the counts added for the site | yes, saved outputs |
 | `uncertainty/` | conformal coverage, abstaining and out-of-range flags on the saved final-run outputs, plus the DS1 reproduction check | yes, saved outputs |
 | `h3/` | patient adaptation (H3): scores, verdicts, per record, the real k per record | yes, run once |
+| `stage2/` | the later work: training curves and the noise study on DS1, the frozen v2 models' hashes, the registered SVDB test (`svdb/`) and its exploratory follow-up (`svdb_followup/`) | SVDB: run once; the follow-up reads saved outputs |
 
 ## Run markers
 

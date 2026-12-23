@@ -89,7 +89,7 @@ uv run python -m ecg site-data
 uv run python -m ecg site                    # needs Node.js; writes .tools/site-build
 ```
 
-The PDFs need [Typst](https://typst.app/) 0.15.1 and are attached to the release, not committed. `numbers` reads the local MLflow store for the rows with a mean ± SD, and `site-data` reads the saved predictions, so both need a full run first. Their outputs are committed, so the PDFs and the site can be built from a fresh clone.
+The PDFs need [Typst](https://typst.app/) 0.15.1 and are attached to the release, not committed. `numbers` reads the local MLflow store for the rows with a mean ± SD, and `site-data` reads the saved predictions, so both need a full run first. Their outputs are committed, so the PDFs and the site can be built from a fresh clone. The two scripts that take pictures of the site (`site/draw-stills.mjs`, `site/draw-gif.mjs`) also need Playwright (1.66.1 used) and sharp (0.35.6 used); a build does not run them.
 
 ## Which command makes which result
 

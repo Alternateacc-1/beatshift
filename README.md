@@ -6,7 +6,7 @@
 
 ![Cards with heartbeats on them. Shuffled, one person's blue cards lie in both the training pile and the test pile, and the score is 0.95. Dealt again so that every person is on one side only, the score is 0.51](reports/figures/cards.gif)
 
-*Decision trees on the training half; each card is a heartbeat, and the blue cards are one person. The 0.95 comes from a flawed split that tests on people the model has already learned from. It shows the mistake; it is not a result.*
+*Decision trees on the training half; each card is a heartbeat, and the blue cards are one person. Both numbers are scores on beats left out of training. The 0.95 comes from a flawed split, where the same people are on both sides: it shows the mistake and is not a result. With people kept apart, it is 0.51.*
 
 [![ci](https://github.com/Alternateacc-1/beatshift/actions/workflows/ci.yml/badge.svg)](https://github.com/Alternateacc-1/beatshift/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
@@ -29,7 +29,7 @@ Each beat is labelled normal (N), supraventricular (S), ventricular (V) or fusio
 
 ## What I built
 
-- **A reproducible pipeline.** From the PhysioNet download to every table and figure, each made by one `python -m ecg <stage>` command.
+- **A reproducible pipeline.** From the PhysioNet download to every result table and figure, each made by one `python -m ecg <stage>` command.
 - **Two models, two versions each.** Gradient-boosted trees and a small 1D CNN. The causal version uses no signal later than 0.45 s after a beat.
 - **A registered plan.** The analysis plan was frozen and registered on OSF before any test prediction. The evaluation checks the hashes of all 60 frozen model files first.
 - **An API.** FastAPI and ONNX. It labels each beat of an uploaded ECG and flags the ones it is unsure about. It runs on your own machine or in Docker, and CI tests it and builds the image on every push to main.
@@ -114,7 +114,7 @@ The plan is registered on OSF: [doi.org/10.17605/OSF.IO/JRH3P](https://doi.org/1
 - **Not a medical device.** Not for diagnosis.
 - **F beats fail.** F-F1 is about 0 on DS2. Most training F beats come from one patient (record 208), and most test F beats from another (213); that is the likely reason.
 - **One record decides S.** Record 232 holds 75 % of DS2's S beats, and every model handles it badly.
-- **Few patients.** 22 test records (21 people) and 32 INCART patients, so the intervals are wide.
+- **Few patients.** 22 test records (21 people not in training) and 32 INCART patients, so the intervals are wide.
 - **Not causal end to end.** The beat detector (XQRS) uses the whole strip, and a label comes out only after the next beat. Never run on a live signal.
 - **No coverage guarantee on new patients.** The prediction sets cover 0.913 of DS2 beats overall, but only 0.12 of S beats.
 

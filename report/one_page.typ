@@ -48,7 +48,7 @@
 
 = What was built
 
-- *A reproducible pipeline*: from the PhysioNet download to every table and figure, one command per stage, with automated tests on every push.
+- *A reproducible pipeline*: from the PhysioNet download to every table and figure, one command per stage, with automated tests on every push to main.
 - *Two kinds of model*, each in an offline and a causal version: gradient-boosted trees and a small 1D CNN. The causal version uses nothing later than 0.45 s after a beat.
 - *An API* (FastAPI, ONNX, Docker) that labels each beat of an ECG and marks the ones it is unsure about, and a static site that runs the same model in the browser.
 - *Two registered plans* on OSF, with every deviation dated and listed.

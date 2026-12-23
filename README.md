@@ -22,8 +22,9 @@ Each beat is labelled normal (N), supraventricular (S), ventricular (V) or fusio
 - **Sharing people inflates the score.** The same type of model, gradient-boosted decision trees, scores 0.95 when beats are split at random, and 0.51 when no person is in both training and test. With a random split it probably learns the person, not the beat type.
 - **The test set agrees: the trees score 0.53** (95 % interval 0.48 to 0.63). These 22 recordings were scored after the analysis plan was frozen and registered. 21 are from people not in training; record 202 is the same man as training record 201. Without it, the score is still 0.53.
 - **Hard beats stay hard.** The neural network behind the API scores 0.58 on the same test set, but misses 60 % of S (early) beats. F beats fail for every model.
-- **100 labelled beats from the patient help the trees: 0.58 to 0.77.** This 0.58 is where the causal trees start, scored after minute 5; it is not the network's score above. Much of the gain comes from one recording: without record 232 (patient 232 on the site) it is 0.07, not 0.19. The network gains only 0.03.
-- **A second registered test was inconclusive.** I changed how the trees judge an early beat, because of record 232, and tested that on a new database. The score, there over N, S and V, moved by −0.002 (95 % interval −0.009 to 0.005). [More on this test](docs/RESULTS.md#stage-2-the-svdb-test-h4).
+- **The network scores lowest on a third database: 0.47.** These are 78 recordings from the MIT-BIH Supraventricular Arrhythmia Database (SVDB). The offline trees score 0.53 there. SVDB does not say which lead it recorded, so I cannot tell how much of the drop comes from the lead and how much from the patients.
+- **100 labelled beats from the patient help the trees.** Learning from them raises the causal trees from 0.58 to 0.77, scored on the beats after minute 5. Much of that comes from one recording: without record 232 the gain is 0.07, not 0.19. The network gains only 0.03.
+- **A second registered test was inconclusive.** I changed how the trees judge an early beat, because of record 232, and tested that once, on SVDB. The score, there over N, S and V, moved by −0.002 (95 % interval −0.009 to 0.005). [More on this test](docs/RESULTS.md#stage-2-the-svdb-test-h4).
 
 **This is a research project, not a medical device.**
 
@@ -49,8 +50,17 @@ Ten seconds each, labelled by the API's model. They come from the saved outputs 
 
 ## Try it
 
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/). Start the API:
+
 ```bash
+git clone https://github.com/Alternateacc-1/beatshift.git
+cd beatshift
 uv run --no-default-groups --group serve uvicorn ecg.api.app:app --port 8000
+```
+
+Then send it a recording from a second terminal, in the same folder:
+
+```bash
 curl -X POST http://127.0.0.1:8000/v1/analyze -F files=@tests/fixtures/golden_mitdb_201.npy -F fs=360 -F units=mV
 ```
 
@@ -81,7 +91,7 @@ The full response also has class counts, the share of out-of-range beats, notes,
 <details>
 <summary>Results table</summary>
 
-Macro-F1 over N, S, V, F. 15-model ensembles, 95 % bootstrap intervals over records (DS2) or patients (INCART). The **offline** pipeline may use the whole record; the **causal** one may not (see Limits). The API serves the causal CNN.
+Macro-F1 over N, S, V, F. 15-model ensembles, 95 % bootstrap intervals over records (DS2, SVDB) or patients (INCART). The **offline** pipeline may use the whole record; the **causal** one may not (see Limits). The API serves the causal CNN.
 
 | Test set | Trees, offline | Trees, causal | CNN, offline | CNN, causal (API) |
 |---|---|---|---|---|
@@ -89,8 +99,9 @@ Macro-F1 over N, S, V, F. 15-model ensembles, 95 % bootstrap intervals over reco
 | DS2 without record 202 | 0.529 [0.476, 0.624] | 0.528 [0.478, 0.603] | 0.600 [0.511, 0.620] | 0.587 [0.525, 0.607] |
 | DS2, beats found by the API's detector | 0.527 [0.472, 0.621] | 0.520 [0.467, 0.596] | 0.589 [0.513, 0.609] | 0.574 [0.517, 0.593] |
 | INCART, a second hospital (32 patients) | 0.684 [0.566, 0.745] | 0.681 [0.569, 0.731] | 0.643 [0.506, 0.698] | 0.615 [0.494, 0.684] |
+| SVDB, a third database (78 records) | 0.533 [0.493, 0.574] | 0.523 [0.490, 0.560] | 0.478 [0.442, 0.517] | 0.468 [0.423, 0.514] |
 
-INCART scoring higher is not evidence of better generalisation: its class mix and its hard beats differ. Source: `results/final/scores.csv`.
+INCART scoring higher is not evidence of better generalisation: its class mix and its hard beats differ. SVDB has only 23 F beats, so its registered score leaves them out ([details](docs/RESULTS.md#stage-2-the-svdb-test-h4)). Sources: `results/final/scores.csv`, `results/stage2/svdb/scores.csv`.
 
 </details>
 
@@ -114,6 +125,7 @@ The plan is registered on OSF: [doi.org/10.17605/OSF.IO/JRH3P](https://doi.org/1
 - **Not a medical device.** Not for diagnosis.
 - **F beats fail.** F-F1 is about 0 on DS2. Most training F beats come from one patient (record 208), and most test F beats from another (213); that is the likely reason.
 - **One record decides S.** Record 232 holds 75 % of DS2's S beats, and every model handles it badly.
+- **Weakest on the third database.** On SVDB the API's network misses about four in five S beats, and about half of the beats it calls V are not V.
 - **Few patients.** 22 test records (21 people not in training) and 32 INCART patients, so the intervals are wide.
 - **Not causal end to end.** The beat detector (XQRS) uses the whole strip, and a label comes out only after the next beat. Never run on a live signal.
 - **No coverage guarantee on new patients.** The prediction sets cover 0.913 of DS2 beats overall, but only 0.12 of S beats.

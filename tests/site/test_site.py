@@ -17,6 +17,7 @@ from ecg.config import REPO_ROOT, load_config
 from ecg.cv import fold_roles
 from ecg.published_numbers import NUMBERS_PATH
 from ecg.site_build import (
+    BUILD_DIR,
     FONTS,
     MODEL_FILE,
     NPM_DIR,
@@ -409,6 +410,26 @@ def test_the_hosted_libraries_ship_with_their_licences(tmp_path):
 
 def test_the_build_copies_every_script_of_the_site():
     assert set(SCRIPTS) == {n for n in [*SITE_FILES, *SCENE_FILES] if n.endswith(".js")}
+
+
+@pytest.mark.skipif(not (BUILD_DIR / "index.html").is_file(), reason="needs a built site")
+def test_every_file_the_built_site_names_is_in_it():
+    kinds = "html|css|js|mjs|json|webp|svg|woff2|wasm|onnx"
+    names = re.compile(rf"""["'(, ]((?:\.{{1,2}}/)*[\w./-]+\.(?:{kinds}))(?=["')#, ])""")
+    checked = set()
+    for path in BUILD_DIR.rglob("*"):
+        if path.suffix not in (".html", ".css", ".js") or "vendor" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(r"https?://[^\s\"']+|<pre.*?</pre>|\n\s*//[^\n]*", " ", text, flags=re.S)
+        for name in names.findall(text):
+            # A script's imports are named from its own folder, its data from the page.
+            assert (path.parent / name).is_file() or (BUILD_DIR / name).is_file(), (path.name, name)
+            checked.add(name)
+    assert len(checked) > 40
+    # These are named by scripts only at run time, or by an absolute address.
+    for name in ["share.png", *(f"scenes/{scene}" for scene in SCENE_FILES)]:
+        assert (BUILD_DIR / name).is_file(), name
 
 
 @needs_packages
